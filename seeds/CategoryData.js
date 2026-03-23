@@ -1,0 +1,106 @@
+export const CATEGORY_DATA = {
+  restaurant: {
+    biryanis: [
+      "chicken-biryani",
+      "mutton-biryani",
+      "veg-biryani",
+      "egg-biryani",
+      "dum-biryani",
+      "special-biryani",
+      "family-pack-biryani",
+      "jumbo-pack-biryani",
+    ],
+    "south-indian": [
+      "breakfast-items",
+      "tiffins",
+      "meals",
+      "rice-items",
+      "curries",
+      "snacks",
+    ],
+    "north-indian": [
+      "gravies",
+      "dry-items",
+      "dal-items",
+      "paneer-items",
+      "thali",
+      "roti-naan",
+    ],
+    chinese: ["noodles", "fried-rice", "starters", "gravies", "soups"],
+    "fast-food": ["burgers", "pizzas", "sandwiches", "wraps", "fries"],
+    "street-food": ["chaat", "pani-puri", "samosa", "rolls", "momos"],
+    desserts: ["cakes", "pastries", "sweets", "ice-creams", "brownies"],
+    beverages: ["tea", "coffee", "shakes", "juices", "mocktails"],
+    combos: ["meal-combos", "family-combos", "party-combos"],
+  },
+
+  cloth: {
+    men: ["topwear", "bottomwear", "ethnic-wear", "innerwear", "sleepwear"],
+    women: ["western-wear", "ethnic-wear", "innerwear", "nightwear", "maternity-wear"],
+    kids: ["boys-clothing", "girls-clothing", "baby-clothing"],
+    footwear: ["casual-footwear", "sports-footwear", "formal-footwear", "ethnic-footwear"],
+    accessories: ["bags", "belts", "wallets", "caps", "scarves"],
+    sportswear: ["gym-wear", "activewear", "track-suits"],
+    "seasonal-wear": ["winterwear", "summerwear", "rainwear"],
+  },
+
+  pharmacy: {
+    "prescription-medicines": [
+      "diabetes-medicines",
+      "bp-medicines",
+      "heart-medicines",
+      "thyroid-medicines",
+      "antibiotics",
+    ],
+    "otc-medicines": ["cold-cough", "fever", "pain-relief", "allergy", "digestion"],
+    "diabetes-care": ["oral-medicines", "insulin-products", "monitoring-supplies"],
+    "heart-care": ["bp-control", "cholesterol-control", "heart-supplements"],
+    "bone-joint": ["calcium", "vitamin-d", "joint-pain-relief", "orthopedic-support"],
+    "immunity-wellness": [
+      "immunity-boosters",
+      "multivitamins",
+      "antioxidants",
+      "energy-supplements",
+    ],
+    ayurvedic: [
+      "herbal-medicines",
+      "immunity-herbs",
+      "digestive-herbs",
+      "skin-herbs",
+    ],
+    "first-aid": ["bandages", "antiseptics", "cotton-gauze", "pain-sprays"],
+    "health-devices": [
+      "bp-monitors",
+      "glucometers",
+      "thermometers",
+      "oximeters",
+      "nebulizers",
+    ],
+    "personal-care-medical": [
+      "skin-treatment",
+      "hair-treatment",
+      "oral-care",
+      "eye-care",
+    ],
+    "mother-baby": [
+      "pregnancy-care",
+      "prenatal-supplements",
+      "baby-health-products",
+    ],
+    "sexual-wellness": ["condoms", "lubricants", "wellness-products"],
+  },
+
+  // ✅ REPLACED GROCERY (STORE-SPECIFIC, NO OVERLAP)
+  grocery : {
+  "Rice & Grains": ["Rice", "Millets", "Wheat"],
+  "Dals & Pulses": ["Dals", "Whole Pulses"],
+  "Atta, Flours & Sooji": ["Flours", "Sooji & Ravva", "Pasta & Vermicelli"],
+  "Oils & Ghee": ["Cooking Oils", "Ghee & Vanaspati", "Personal Care Oil"],
+  "Masala & Spices": ["Salt, Sugar & Jaggery", "Spices & Masalas", "Ginger & Garlic"],
+  "Dry Fruits & Nuts": ["Dry Fruits", "Nuts"],
+  "Breakfast & Instant Foods": ["Cereals & Poha", "Instant Mixes", "Honey & Sweeteners"],
+  "Snacks & Fryums": ["Vadiyalu & Papad"],
+  "Household & Personal Care": ["Home Care", "Personal Care", "Pooja Needs"],
+  "Others": ["Essentials"]
+},
+}
