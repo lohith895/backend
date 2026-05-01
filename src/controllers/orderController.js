@@ -1183,7 +1183,7 @@ exports.placeOrder = async (req, res) => {
       console.error("[placeOrder] SMS notification error:", smsError);
     }
 
-    return res.status(201).json({ message: "Order placed successfully", order: newOrder });
+    return res.status(201).json({ success: true, data: newOrder, message: "Order placed successfully" });
   } catch (error) {
     console.error("[orderController.js][placeOrder]", error);
     return res.status(500).json({ error: "Failed to place order" });
@@ -1399,7 +1399,7 @@ exports.orderHistoryByUser = async (req, res) => {
       .populate("childOrderIds", "_id status fulfilmentMode fulfilmentLeg") // Populate children for parent orders
       .sort({ createdAt: -1 });
 
-    res.status(200).json(orders);
+    res.status(200).json({ success: true, data: orders });
   } catch (error) {
     console.error("[orderController.js][orderHistoryByUser]", error);
     console.trace("[orderController.js][orderHistoryByUser] Stack trace:");
@@ -2804,7 +2804,7 @@ exports.getOrderDetails = async (req, res) => {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    res.status(200).json(order);
+    res.status(200).json({ success: true, data: order });
   } catch (error) {
     console.error("[orderController.js][getOrderDetails]", error);
     console.trace("[orderController.js][getOrderDetails] Stack trace:");
@@ -3389,7 +3389,7 @@ exports.postDeliveryPartnerOrderStatus = async (req, res) => {
       io.emit('orderStatusUpdate', order);  // PATCH 4: also emit globally
     }
 
-    res.status(200).json(order);
+    res.status(200).json({ success: true, data: order });
   } catch (error) {
     console.error('[postDeliveryPartnerOrderStatus]', error);
     res.status(500).json({ error: 'Failed to update order status', message: error.message });

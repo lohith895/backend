@@ -2,6 +2,10 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const dotenv = require("dotenv");
+
+// Load environment variables FIRST before other imports
+dotenv.config();
+
 const connectDB = require('./src/config/db');
 const fs = require('fs');
 const path = require('path');
@@ -23,8 +27,7 @@ if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-// Load environment variables
-dotenv.config();
+// Environment variables already loaded above
 
 // Validate essential environment variables
 if (!process.env.MONGO_URI) {
@@ -68,7 +71,7 @@ const server = http.createServer(app);
 
 // Allow all subdomains of shopatb2b.com and localhost development ports
 const allowedOriginRegex = /^https?:\/\/(?:[a-zA-Z0-9-]+\.)*shopatb2b\.com$/;
-const localhostRegex = /^https?:\/\/localhost:(5173|5174|5175|5176)$/;
+const localhostRegex = /^https?:\/\/localhost:\d+$/;
 const ipAddressRegex = /^https?:\/\/10\.67\.197\.104:(5173|5174|5175|5176)$/;
 
 // Helper function for origin validation
@@ -547,7 +550,9 @@ app.use("/api/tax", require("./src/routes/taxRoutes"));
 app.use('/api/location', locationRoutes);
 app.use('/api/returns', returnRoutes);
 app.use('/api/flashsales', flashSaleRoutes);
+app.use('/api/saved-stores', require('./src/routes/savedStoreRoutes'));
 app.use('/api/promocodes', promoCodeRoutes);
+
 
 
 // Connect to MongoDB with monitoring

@@ -59,9 +59,68 @@ async function uploadMultipleBase64Images(base64Images, folder = 'feedback') {
     return urls;
 }
 
+// NEW: Save base64 image locally to uploads folder
+async function saveBase64ImageLocally(base64Image, folder = 'menu') {
+    try {
+        const { mime, buffer } = decodeBase64Image(base64Image);
+        const ext = mime.split('/')[1] || 'jpg';
+        const filename = `${folder}-${uuidv4()}.${ext}`;
+        const fs = require('fs');
+        const path = require('path');
+        
+        const uploadsDir = path.join(__dirname, '../../uploads');
+        if (!fs.existsSync(uploadsDir)) {
+            fs.mkdirSync(uploadsDir, { recursive: true });
+        }
+        
+        const filePath = path.join(uploadsDir, filename);
+        fs.writeFileSync(filePath, buffer);
+        return filename;
+    } catch (error) {
+        console.error('Error saving image locally:', error);
+        return null;
+    }
+}
+
+// Ensures a full URL is returned, whether given an S3 key, local path, or already a full URL
+function ensureFullUrl(pathOrUrl) {
+    if (!pathOrUrl) return null;
+    
+    // 1. If it's already a full URL
+    if (String(pathOrUrl).startsWith('http')) return pathOrUrl;
+    
+    // 2. If it's an uploads/ path or a simple filename
+    // Standardize: if it doesn't look like an S3 key (which usually has a / like 'menu/...')
+    // OR if we want to prioritize local.
+    // The user wants to store ONLY the filename in MongoDB.
+    
+    const baseUrl = process.env.BASE_URL || 'http://localhost:5000';
+    
+    // If it's a filename like '123.jpg' or a path like 'uploads/123.jpg'
+    if (pathOrUrl.startsWith('uploads/')) {
+        return `${baseUrl}/${pathOrUrl}`;
+    }
+    
+    if (pathOrUrl.includes('.')) {
+        // Assume it's a filename
+        return `${baseUrl}/uploads/${pathOrUrl}`;
+    }
+    
+    // 3. Fallback to S3 if it looks like an S3 key
+    if (!pathOrUrl.startsWith('/')) {
+        return getS3ObjectUrl(pathOrUrl);
+    }
+    
+    // 4. Default local path handling
+    const normalizedPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+    return `${baseUrl}${normalizedPath}`;
+}
+
 module.exports = {
     uploadBase64ImageToS3,
+    saveBase64ImageLocally,
     getS3ObjectUrl,
+    ensureFullUrl,
     deleteS3Object,
     uploadMultipleBase64Images,
-}; 
+};

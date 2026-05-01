@@ -1,6 +1,8 @@
 const express = require('express');
+
 const router = express.Router();
 const {
+  getProducts,
   getSingleProduct,
   getHotSellingItems,
   getHighDiscountProducts,
@@ -22,6 +24,7 @@ router.get('/categories/sales-stats', getCategorySalesStats);
 router.get('/categories/popular', getPopularCategories);
 
 // Product list endpoints - BEFORE :id route
+router.get('/', getProducts);
 router.get('/hot-selling', getHotSellingItems);
 router.get('/high-discount', getHighDiscountProducts);
 router.get('/store-deals', getStoreDeals);

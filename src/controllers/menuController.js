@@ -5,6 +5,7 @@ const {
   uploadBase64ImageToS3,
   getS3ObjectUrl,
   deleteS3Object,
+  ensureFullUrl,
 } = require('../utils/awsS3');
 const Business = require('../models/businessModel');
 const { convertCurrency } = require('../utils/currency');
@@ -39,6 +40,32 @@ async function getActiveFlashPriceMap(businessId) {
   }
   return map;
 }
+
+const formatProductPhotos = (data) => {
+  if (!data) return data;
+  if (Array.isArray(data)) {
+    return data.map(item => formatProductPhotos(item));
+  }
+  if (data.items && Array.isArray(data.items)) {
+    data.items = data.items.map(item => formatProductPhotos(item));
+  }
+  if (data.categories && Array.isArray(data.categories)) {
+    data.categories = data.categories.map(item => formatProductPhotos(item));
+  }
+  if (data.photos) {
+    if (Array.isArray(data.photos)) {
+      data.photos = data.photos.map(p => ensureFullUrl(p));
+    } else if (typeof data.photos === 'string') {
+      data.photos = [ensureFullUrl(data.photos)];
+    }
+  }
+  if (data.image) data.image = ensureFullUrl(data.image);
+  
+  if (data.product) {
+    data.product = formatProductPhotos(data.product);
+  }
+  return data;
+};
 
 /* ------------------------------ Master Business Config ------------------------------ */
 
@@ -570,7 +597,7 @@ const getMenuItemsByBusinessType = async (req, res) => {
       category,
       subcategory,
       page = 1,
-      limit = 12,
+      limit = 100,
       businessId,
       q,
       sort,
@@ -731,13 +758,13 @@ const getMenuItemsByBusinessType = async (req, res) => {
 
     return res.json({
       success: true,
-      data: {
+      data: formatProductPhotos({
         items,
         categories: categoryAggregation,
         page: pageNum,
         totalItems: countArr,
         totalPages: Math.max(Math.ceil(countArr / pageSize), 1),
-      },
+      }),
     });
   } catch (err) {
     console.error("getMenuItemsByBusinessType error:", err);
@@ -1733,8 +1760,8 @@ const createMenuItem = async (req, res) => {
     ) {
       const base64 = extractBase64(req.body.photos);
       if (base64 && base64.length > 0) {
-        const s3Key = await uploadBase64ImageToS3(base64);
-        photoUrl = getS3ObjectUrl(s3Key);
+        const { saveBase64ImageLocally } = require('../utils/awsS3');
+        photoUrl = await saveBase64ImageLocally(base64, 'menu');
       }
     }
 
@@ -2094,8 +2121,8 @@ const updateMenuItem = async (req, res) => {
       }
       const base64 = extractBase64(req.body.photos);
       if (base64 && base64.length > 0) {
-        const s3Key = await uploadBase64ImageToS3(base64);
-        updateData.photos = getS3ObjectUrl(s3Key);
+        const { saveBase64ImageLocally } = require('../utils/awsS3');
+        updateData.photos = await saveBase64ImageLocally(base64, 'menu');
       }
     }
 

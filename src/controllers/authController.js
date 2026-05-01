@@ -336,7 +336,7 @@ const completeEmailRegistration = async (req, res) => {
         return res.json({
             success: true,
             message: 'Registration successful',
-            user: {
+            data: {
                 id: user._id,
                 username: user.username,
                 email: user.email,
@@ -419,7 +419,7 @@ const completeBusinessRegistration = async (req, res) => {
         return res.json({
             success: true,
             message: 'Registration successful',
-            user: {
+            data: {
                 id: user._id,
                 username: user.username,
                 email: user.email,
@@ -630,7 +630,7 @@ const completePhoneRegistration = async (req, res) => {
         return res.json({
             success: true,
             message: 'Registration successful',
-            user: {
+            data: {
                 id: user._id,
                 username: user.username,
                 phone: user.phone,
@@ -714,7 +714,7 @@ const googleAuth = async (req, res) => {
             success: true,
             message: isNewUser ? 'Registration successful' : 'Login successful',
             token,
-            user: {
+            data: {
                 id: user._id,
                 username: user.username,
                 email: user.email,
@@ -854,7 +854,7 @@ const emailDirectLogin = async (req, res) => {
             success: true,
             message: 'Login successful',
             token, // Include token in response for client-side storage
-            user: {
+            data: {
                 id: dbUser._id,
                 username: dbUser.username,
                 email: dbUser.email,
@@ -946,7 +946,8 @@ const phoneDirectLogin = async (req, res) => {
         return res.json({
             success: true,
             message: 'Login successful',
-            user: {
+            token,
+            data: {
                 id: dbUser._id,
                 username: dbUser.username,
                 email: dbUser.email,
@@ -1074,7 +1075,7 @@ const getProfile = async (req, res) => {
             console.error('⚠️ Error fetching restaurant (non-critical):', restError.message);
         }
 
-        res.json(user);
+        res.json({ success: true, data: user });
     } catch (error) {
         console.error('❌ [getProfile] Error:', error);
         res.status(500).json({ message: error.message || 'Failed to fetch profile' });
@@ -1112,7 +1113,7 @@ const updateProfile = async (req, res) => {
 
         const response = {
             token,
-            user: {
+            data: {
                 id: updatedUser._id,
                 username: updatedUser.username,
                 email: updatedUser.email,

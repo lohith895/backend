@@ -1,7 +1,7 @@
 const path = require('path');
 const Business = require('../models/businessModel');
 const geolib = require('geolib');
-const { uploadBase64ImageToS3, getS3ObjectUrl } = require('../utils/awsS3');
+const { uploadBase64ImageToS3, getS3ObjectUrl, ensureFullUrl } = require('../utils/awsS3');
 const moment = require('moment-timezone');
 
 // Public business details cache (shared across all users on this server instance)
@@ -57,13 +57,11 @@ const createBusiness = async (req, res) => {
         } = formDataObj;
         let profileUrl = null;
         if (req.file) {
-            // Assume req.file.buffer contains the image buffer
-            const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
-            const s3Key = await uploadBase64ImageToS3(base64Image, 'business');
-            profileUrl = getS3ObjectUrl(s3Key);
+            // Using filename from diskStorage
+            profileUrl = req.file.filename;
         } else if (formDataObj.profile && formDataObj.profile.startsWith('data:image')) {
-            const s3Key = await uploadBase64ImageToS3(formDataObj.profile, 'business');
-            profileUrl = getS3ObjectUrl(s3Key);
+            const { saveBase64ImageLocally } = require('../utils/awsS3');
+            profileUrl = await saveBase64ImageLocally(formDataObj.profile, 'business');
         }
         // Check if subdomain is already taken
         if (subdomain) {
@@ -140,7 +138,7 @@ const createBusiness = async (req, res) => {
         
 
         await business.save();
-        res.status(201).json(business);
+        res.status(201).json({ success: true, data: business });
     } catch (error) {
         console.error('[businessController.js][createBusiness]', error);
         console.trace('[businessController.js][createBusiness] Stack trace:');
@@ -198,22 +196,12 @@ const updateBusinessStep = async (req, res) => {
             // ###############################
             if (!isUSA) {
                 if (req.files?.profile?.[0]) {
-                    try {
-                        const file = req.files.profile[0];
-                        const base64Image = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
-                        const s3Key = await uploadBase64ImageToS3(base64Image, 'business');
-                        updateData.images.profile = getS3ObjectUrl(s3Key);
-                    } catch (error) {
-                        return res.status(500).json({ message: 'Error uploading profile image' });
-                    }
+                    updateData.images.profile = req.files.profile[0].filename;
                 } else if (formDataObj.images?.profile && formDataObj.images.profile.startsWith('data:image')) {
-                    try {
-                        const s3Key = await uploadBase64ImageToS3(formDataObj.images.profile, 'business');
-                        updateData.images.profile = getS3ObjectUrl(s3Key);
-                    } catch (error) {
-                        return res.status(500).json({ message: 'Error uploading profile image' });
-                    }
-                } else if (formDataObj.images?.profile?.includes('amazonaws.com')) {
+                    const { saveBase64ImageLocally } = require('../utils/awsS3');
+                    updateData.images.profile = await saveBase64ImageLocally(formDataObj.images.profile, 'business');
+                } else if (formDataObj.images?.profile) {
+                    // Keep existing filename/URL
                     updateData.images.profile = formDataObj.images.profile;
                 }
 
@@ -230,22 +218,11 @@ const updateBusinessStep = async (req, res) => {
 
             for (const imageType of optionalImages) {
                 if (req.files?.[imageType]?.[0]) {
-                    try {
-                        const file = req.files[imageType][0];
-                        const base64Image = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
-                        const s3Key = await uploadBase64ImageToS3(base64Image, 'business');
-                        updateData.images[imageType] = getS3ObjectUrl(s3Key);
-                    } catch (error) {
-                        return res.status(500).json({ message: `Error uploading ${imageType}` });
-                    }
+                    updateData.images[imageType] = req.files[imageType][0].filename;
                 } else if (formDataObj.images?.[imageType]?.startsWith('data:image')) {
-                    try {
-                        const s3Key = await uploadBase64ImageToS3(formDataObj.images[imageType], 'business');
-                        updateData.images[imageType] = getS3ObjectUrl(s3Key);
-                    } catch (error) {
-                        return res.status(500).json({ message: `Error uploading ${imageType}` });
-                    }
-                } else if (formDataObj.images?.[imageType]?.includes('amazonaws.com')) {
+                    const { saveBase64ImageLocally } = require('../utils/awsS3');
+                    updateData.images[imageType] = await saveBase64ImageLocally(formDataObj.images[imageType], 'business');
+                } else if (formDataObj.images?.[imageType]) {
                     updateData.images[imageType] = formDataObj.images[imageType];
                 }
             }
@@ -365,7 +342,7 @@ const updateBusinessStep = async (req, res) => {
             { new: true }
         );
 
-        res.json(updatedBusiness);
+        res.json({ success: true, data: updatedBusiness });
 
     } catch (error) {
         console.error('[businessController][updateBusinessStep]', error);
@@ -380,7 +357,7 @@ const updateBusinessStep = async (req, res) => {
 const getMyBusinesses = async (req, res) => {
     try {
         const businesses = await Business.find({ owner: req.user.id });
-        res.json(businesses);
+        res.json({ success: true, data: businesses });
     } catch (error) {
         console.error('[businessController.js][getMyBusinesses]', error);
         console.trace('[businessController.js][getMyBusinesses] Stack trace:');
@@ -395,7 +372,7 @@ const getBusinessProfile = async (req, res) => {
         if (!business) {
             return res.status(404).json({ message: 'Business not found' });
         }
-        res.json(business);
+        res.json({ success: true, data: business });
     } catch (error) {
         console.error('[businessController.js][getBusinessProfile]', error);
         console.trace('[businessController.js][getBusinessProfile] Stack trace:');
@@ -424,43 +401,19 @@ const updateBusinessProfile = async (req, res) => {
                 updateData.images = {};
             }
             if (req.files.profile?.[0]) {
-                try {
-                    const file = req.files.profile[0];
-                    const base64Image = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
-                    const s3Key = await uploadBase64ImageToS3(base64Image, 'business');
-                    updateData.images.profile = getS3ObjectUrl(s3Key);
-                } catch (error) {
-                    console.error('[businessController.js][updateBusinessProfile-profile]', error);
-                    console.trace('[businessController.js][updateBusinessProfile-profile] Stack trace:');
-                    return res.status(500).json({ message: 'Error uploading profile image' });
-                }
+                updateData.images.profile = req.files.profile[0].filename;
             }
             const optionalImages = ['panCard', 'gst', 'fssai'];
             for (const imageType of optionalImages) {
                 if (req.files?.[imageType]?.[0]) {
-                    try {
-                        const file = req.files[imageType][0];
-                        const base64Image = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
-                        const s3Key = await uploadBase64ImageToS3(base64Image, 'business');
-                        updateData.images[imageType] = getS3ObjectUrl(s3Key);
-                    } catch (error) {
-                        console.error(`[businessController.js][updateBusinessProfile-${imageType}]`, error);
-                        console.trace(`[businessController.js][updateBusinessProfile-${imageType}] Stack trace:`);
-                        return res.status(500).json({ message: `Error uploading ${imageType}` });
-                    }
+                    updateData.images[imageType] = req.files[imageType][0].filename;
                 }
             }
         }
         // Handle base64 image upload even if req.files is not present
         if (updateData.images?.profile && updateData.images.profile.startsWith('data:image')) {
-            try {
-                const s3Key = await uploadBase64ImageToS3(updateData.images.profile, 'business');
-                updateData.images.profile = getS3ObjectUrl(s3Key);
-            } catch (error) {
-                console.error('[businessController.js][updateBusinessProfile-profile]', error);
-                console.trace('[businessController.js][updateBusinessProfile-profile] Stack trace:');
-                return res.status(500).json({ message: 'Error uploading profile image' });
-            }
+            const { saveBase64ImageLocally } = require('../utils/awsS3');
+            updateData.images.profile = await saveBase64ImageLocally(updateData.images.profile, 'business');
         }
         // If a new profile image was uploaded, delete the old S3 object (fire-and-forget)
         if (oldprofileUrl && updateData.images && updateData.images.profile && oldprofileUrl !== updateData.images.profile) {
@@ -487,7 +440,7 @@ const updateBusinessProfile = async (req, res) => {
         if (!business) {
             return res.status(404).json({ message: 'Business not found' });
         }
-        res.json(business);
+        res.json({ success: true, data: business });
     } catch (error) {
         console.error('[businessController.js][updateBusinessProfile]', error);
         console.trace('[businessController.js][updateBusinessProfile] Stack trace:');
@@ -550,7 +503,7 @@ const getAllPublicBusinesses = async (req, res) => {
                 _id: business._id,
                 name: business.name,
                 displayName: business.displayName,
-                imageUrl: business.images?.profile || null,
+                imageUrl: ensureFullUrl(business.images?.profile),
                 description: business.description || '',
                 distance: distance !== null ? parseFloat(distance.toFixed(2)) : null,
                 location: business.location || null,
@@ -574,9 +527,9 @@ const getAllPublicBusinesses = async (req, res) => {
                 business.distance !== null && business.distance <= 50
             );
             filteredBusinesses.sort((a, b) => a.distance - b.distance);
-            res.json(filteredBusinesses);
+            res.json({ success: true, data: filteredBusinesses });
         } else {
-            res.json(formattedBusinesses);
+            res.json({ success: true, data: formattedBusinesses });
         }
     } catch (error) {
         console.error('[businessController.js][getAllPublicBusinesses]', error);
@@ -716,7 +669,7 @@ const getPublicBusinessById = async (req, res) => {
             _id: business._id,
             name: business.name,
             displayName: business.displayName,
-            imageUrl: business.images?.profile || null,
+            imageUrl: ensureFullUrl(business.images?.profile),
             description: business.description || '',
             distance: distance !== null ? parseFloat(distance.toFixed(2)) : null,
             location: business.location || '',
@@ -740,7 +693,7 @@ const getPublicBusinessById = async (req, res) => {
         };
         writePublicBusinessCache(cacheKey, formattedBusiness);
         res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
-        res.json(formattedBusiness);
+        res.json({ success: true, data: formattedBusiness });
     } catch (error) {
         console.error('[businessController.js][getPublicBusinessById]', error);
         console.trace('[businessController.js][getPublicBusinessById] Stack trace:');
@@ -827,7 +780,7 @@ const getBusinessProfileByOwnerId = async (req, res) => {
         if (!business) {
             return res.status(404).json({ message: 'Business not found for this owner' });
         }
-        res.json(business);
+        res.json({ success: true, data: business });
     } catch (error) {
         console.error('[businessController.js][getBusinessProfileByOwnerId]', error);
         res.status(500).json({ message: 'Error getting business profile', error: error.message });
@@ -995,7 +948,7 @@ const updateBusinessProfileByOwnerId = async (req, res) => {
         if (!updatedBusiness) {
             return res.status(404).json({ message: 'Business not found' });
         }
-        res.json(updatedBusiness);
+        res.json({ success: true, data: updatedBusiness });
     } catch (error) {
         console.error('[businessController.js][updateBusinessProfileByOwnerId]', error);
         console.trace('[businessController.js][updateBusinessProfileByOwnerId] Stack trace:');
