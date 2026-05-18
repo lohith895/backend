@@ -1,0 +1,873 @@
+
+> backend@1.0.0 dev
+> nodemon server.js
+
+[33m[nodemon] 3.1.11[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: js,mjs,cjs,json[39m
+[32m[nodemon] starting `node server.js`[39m
+✅ Firebase Admin SDK initialized via serviceAccountKey.json
+=== CONTROLLER EXPORTS ===
+createReturnRequest: function
+getReturnByOrder: function
+getMyReturns: function
+getReturnById: function
+getBusinessReturns: function
+getBusinessReturnStats: function
+updateReturnStatus: function
+=========================
+protect: function
+restaurantMiddleware: function
+ Server running on port 5000
+MongoDB Connected
+Connected to MongoDB with monitoring
+🔥 Warming up new arrivals cache...
+ Socket connected: RgSeHYA9bIgEFquTAAAB
+[2026-05-18T11:09:56.916Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:10:26.959Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:10:52.744Z] GET /api/products/new-arrivals?limit=5
+[2026-05-18T11:10:57.110Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:11:27.241Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:11:56.800Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:12:26.988Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:12:57.083Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:13:27.196Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:13:57.207Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:14:26.936Z] GET /api/customer-requests/unread-count
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node server.js`[39m
+✅ Firebase Admin SDK initialized via serviceAccountKey.json
+=== CONTROLLER EXPORTS ===
+createReturnRequest: function
+getReturnByOrder: function
+getMyReturns: function
+getReturnById: function
+getBusinessReturns: function
+getBusinessReturnStats: function
+updateReturnStatus: function
+=========================
+protect: function
+restaurantMiddleware: function
+ Server running on port 5000
+MongoDB Connected
+Connected to MongoDB with monitoring
+ Socket connected: 647jRx_Hzx-clSf1AAAB
+[2026-05-18T11:14:56.937Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:15:26.985Z] GET /api/customer-requests/unread-count
+ Socket disconnected: 647jRx_Hzx-clSf1AAAB
+[2026-05-18T11:15:54.654Z] GET /api/wishlist
+Fetching wishlist for user: 69ac15d2b382832217eb8991
+[2026-05-18T11:15:54.661Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:15:54.662Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:15:54.664Z] GET /api/auth/profile
+[2026-05-18T11:15:54.666Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:15:54.668Z] GET /uploads/category-restaurant.jpeg
+[2026-05-18T11:15:54.668Z] GET /uploads/category-pharmacy.jpg
+[2026-05-18T11:15:54.669Z] GET /uploads/category-grocery.jpeg
+[2026-05-18T11:15:54.671Z] GET /uploads/Ai1_Logo.png
+[getAllPublicBusinesses] Found 25 published businesses in DB
+⚠️ No delivery partner found for user: new ObjectId('69ac15d2b382832217eb8991')
+ Socket connected: GxkkMIRID73R7i1cAAAD
+[2026-05-18T11:15:55.497Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:15:55.497Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:15:55.499Z] GET /api/menu/public/all-products?limit=100&page=1
+[2026-05-18T11:15:55.501Z] GET /api/menu/public/by-business-type?type=restaurant&limit=100&page=1
+[2026-05-18T11:15:55.503Z] GET /api/categories?businessType=restaurant
+📂 Category API called
+📂 Query params: { businessType: 'restaurant' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "restaurant"
+[2026-05-18T11:15:55.505Z] GET /api/menu/public/by-business-type?type=pharmacy&limit=100&page=1
+[2026-05-18T11:15:55.506Z] GET /api/categories?businessType=pharmacy
+📂 Category API called
+📂 Query params: { businessType: 'pharmacy' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "pharmacy"
+[2026-05-18T11:15:55.508Z] GET /api/menu/public/by-business-type?type=grocery&limit=100&page=1
+[2026-05-18T11:15:55.509Z] GET /api/categories?businessType=grocery
+📂 Category API called
+📂 Query params: { businessType: 'grocery' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "grocery"
+[2026-05-18T11:15:55.511Z] GET /api/products/new-arrivals?limit=100
+[2026-05-18T11:15:55.512Z] GET /api/flashsales/active
+[2026-05-18T11:15:55.515Z] GET /api/products/hot-selling?limit=100
+🔥 Hot Selling Request: {
+  limit: 50,
+  type: undefined,
+  category: undefined,
+  businessId: undefined
+}
+🔍 Manual Best Seller Query: {"inStock":true,"productTags":{"$in":["best_seller"]},"businessId":{"$ne":"6936b28f3c4a75eed968bf08"}}
+📂 Found 61 categories
+📂 Sample categories: [
+  { key: 'idly', parentKey: 'south-indian' },
+  { key: 'non-vegetarian', parentKey: 'pasta' },
+  { key: 'pasta', parentKey: null }
+]
+📂 Found 63 categories
+📂 Sample categories: [
+  {
+    key: 'anti-inflammatory-pain-relief-medicines',
+    parentKey: 'prescription-medicines'
+  },
+  { key: 'iron-supplements', parentKey: 'vitamins' },
+  { key: 'supplements', parentKey: null }
+]
+📂 Found 37 categories
+📂 Sample categories: [
+  { key: 'Atta, Flours & Sooji', parentKey: null },
+  { key: 'Breakfast & Instant Foods', parentKey: null },
+  { key: 'Cereals & Poha', parentKey: 'Breakfast & Instant Foods' }
+]
+[getAllPublicBusinesses] Found 25 published businesses in DB
+📦 Found 2 manual best sellers (these go FIRST)
+📦 Manual Best Seller Names: [ 'Digene Mint Flovour', 'Digene Orange Flovour' ]
+✅ Enriched 2 manual best sellers
+📊 Manual items: 2, Need 48 more from real best sellers
+[2026-05-18T11:15:55.663Z] GET /uploads/atta-flours-sooji.png
+[2026-05-18T11:15:55.663Z] GET /uploads/dals.jpg
+[2026-05-18T11:15:55.664Z] GET /uploads/fruits.webp
+[2026-05-18T11:15:55.664Z] GET /uploads/masala-spices.jpg
+[2026-05-18T11:15:55.728Z] GET /uploads/ayurvedic.jpg
+[2026-05-18T11:15:55.730Z] GET /uploads/vitamins.jpg
+[2026-05-18T11:15:55.731Z] GET /uploads/supplements.jpg
+[2026-05-18T11:16:02.880Z] GET /uploads/medicinebanner.jpeg
+[2026-05-18T11:16:11.942Z] GET /uploads/category-clothing.jpeg
+📊 Found 30 real best sellers (these go AFTER manual)
+📊 Real Best Seller Names: [
+  'Lalitha Brand Idly Ravva',
+  'Double horse మినప గుళ్ళు',
+  'Masala Red Chillli Powder (2)'
+]
+🎯 FINAL ORDER (32 items):
+   1. Digene Mint Flovour - isManual: true
+   2. Digene Orange Flovour - isManual: true
+   3. Lalitha Brand Idly Ravva - isManual: false
+   4. Double horse మినప గుళ్ళు - isManual: false
+   5. Masala Red Chillli Powder (2) - isManual: false
+   6. Cashew - isManual: false
+   7. Nutmeg - isManual: false
+   8. Vermicelli Roast - isManual: false
+   9. ZYLORIC-100MG - isManual: false
+   10. Bhadrachalam Red Chilli Powder - isManual: false
+   11. NOVASTAT-10MG TAB - isManual: false
+   12. MultiGrain Wheat Flour - isManual: false
+   13. ZUCAPRIDE M 500MG TAB - isManual: false
+   14. ZYCOLCHIN TABS - isManual: false
+   15. Mong Dal - isManual: false
+   16. Cinnamon Stick - isManual: false
+   17. Red Chilli Powder - isManual: false
+   18. Urad Dal - isManual: false
+   19. ZYCEL 200MG CAP - isManual: false
+   20. 26kg Lalitha Brand Rice - isManual: false
+   21. Garlic (medium) - isManual: false
+   22. de-cal plus - isManual: false
+   23. Bellary Red Chilli Powder - isManual: false
+   24. Bay Leaves - isManual: false
+   25. Ghee - isManual: false
+   26. Red Chilli Powder - isManual: false
+   27. Guntur Red Chilli Powder - isManual: false
+   28. Bomabay Ravva - isManual: false
+   29. Sunflower Oil - isManual: false
+   30. NOVASTAT-20MG TAB - isManual: false
+   31. MTR Sambar Powder - isManual: false
+   32. 26KG Rama Brand Rice - isManual: false
+[2026-05-18T11:16:24.271Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:16:54.377Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:17:24.427Z] GET /api/customer-requests/unread-count
+ Socket disconnected: GxkkMIRID73R7i1cAAAD
+[2026-05-18T11:17:27.469Z] GET /api/wishlist
+Fetching wishlist for user: 69ac15d2b382832217eb8991
+[2026-05-18T11:17:27.472Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:17:27.473Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:17:27.474Z] GET /api/auth/profile
+[2026-05-18T11:17:27.476Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:17:27.477Z] GET /uploads/category-restaurant.jpeg
+[2026-05-18T11:17:27.477Z] GET /uploads/category-pharmacy.jpg
+[2026-05-18T11:17:27.477Z] GET /uploads/category-grocery.jpeg
+[2026-05-18T11:17:27.478Z] GET /uploads/Ai1_Logo.png
+[getAllPublicBusinesses] Found 25 published businesses in DB
+⚠️ No delivery partner found for user: new ObjectId('69ac15d2b382832217eb8991')
+ Socket connected: PE7e0YPnZdkTgZrCAAAF
+[2026-05-18T11:17:28.304Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:17:28.304Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:17:28.306Z] GET /api/menu/public/all-products?limit=100&page=1
+[2026-05-18T11:17:28.306Z] GET /api/menu/public/by-business-type?type=restaurant&limit=100&page=1
+[2026-05-18T11:17:28.307Z] GET /api/categories?businessType=restaurant
+📂 Category API called
+📂 Query params: { businessType: 'restaurant' }
+📂 User from token: undefined
+📂 Returning cached categories for: "restaurant"
+[2026-05-18T11:17:28.309Z] GET /api/menu/public/by-business-type?type=pharmacy&limit=100&page=1
+[2026-05-18T11:17:28.316Z] GET /api/categories?businessType=pharmacy
+📂 Category API called
+📂 Query params: { businessType: 'pharmacy' }
+📂 User from token: undefined
+📂 Returning cached categories for: "pharmacy"
+[2026-05-18T11:17:28.318Z] GET /api/menu/public/by-business-type?type=grocery&limit=100&page=1
+[2026-05-18T11:17:28.319Z] GET /api/categories?businessType=grocery
+📂 Category API called
+📂 Query params: { businessType: 'grocery' }
+📂 User from token: undefined
+📂 Returning cached categories for: "grocery"
+[2026-05-18T11:17:28.320Z] GET /api/products/new-arrivals?limit=100
+[2026-05-18T11:17:28.321Z] GET /api/flashsales/active
+[2026-05-18T11:17:28.322Z] GET /api/products/hot-selling?limit=100
+🔥 Hot Selling Request: {
+  limit: 50,
+  type: undefined,
+  category: undefined,
+  businessId: undefined
+}
+🔍 Manual Best Seller Query: {"inStock":true,"productTags":{"$in":["best_seller"]},"businessId":{"$ne":"6936b28f3c4a75eed968bf08"}}
+[getAllPublicBusinesses] Found 25 published businesses in DB
+📦 Found 2 manual best sellers (these go FIRST)
+📦 Manual Best Seller Names: [ 'Digene Mint Flovour', 'Digene Orange Flovour' ]
+[2026-05-18T11:17:28.408Z] GET /uploads/atta-flours-sooji.png
+[2026-05-18T11:17:28.408Z] GET /uploads/dals.jpg
+[2026-05-18T11:17:28.409Z] GET /uploads/fruits.webp
+[2026-05-18T11:17:28.409Z] GET /uploads/masala-spices.jpg
+✅ Enriched 2 manual best sellers
+📊 Manual items: 2, Need 48 more from real best sellers
+[2026-05-18T11:17:28.566Z] GET /uploads/supplements.jpg
+[2026-05-18T11:17:28.567Z] GET /uploads/vitamins.jpg
+[2026-05-18T11:17:28.639Z] GET /uploads/ayurvedic.jpg
+[2026-05-18T11:17:30.278Z] GET /uploads/medicinebanner.jpeg
+📊 Found 30 real best sellers (these go AFTER manual)
+📊 Real Best Seller Names: [
+  'Lalitha Brand Idly Ravva',
+  'Double horse మినప గుళ్ళు',
+  'Masala Red Chillli Powder (2)'
+]
+🎯 FINAL ORDER (32 items):
+   1. Digene Mint Flovour - isManual: true
+   2. Digene Orange Flovour - isManual: true
+   3. Lalitha Brand Idly Ravva - isManual: false
+   4. Double horse మినప గుళ్ళు - isManual: false
+   5. Masala Red Chillli Powder (2) - isManual: false
+   6. Vermicelli Roast - isManual: false
+   7. Nutmeg - isManual: false
+   8. Cashew - isManual: false
+   9. Bhadrachalam Red Chilli Powder - isManual: false
+   10. ZYLORIC-100MG - isManual: false
+   11. ZUCAPRIDE M 500MG TAB - isManual: false
+   12. MultiGrain Wheat Flour - isManual: false
+   13. NOVASTAT-10MG TAB - isManual: false
+   14. ZYCOLCHIN TABS - isManual: false
+   15. Cinnamon Stick - isManual: false
+   16. Mong Dal - isManual: false
+   17. Red Chilli Powder - isManual: false
+   18. Garlic (medium) - isManual: false
+   19. Urad Dal - isManual: false
+   20. 26kg Lalitha Brand Rice - isManual: false
+   21. de-cal plus - isManual: false
+   22. ZYCEL 200MG CAP - isManual: false
+   23. NOVASTAT-20MG TAB - isManual: false
+   24. Bellary Red Chilli Powder - isManual: false
+   25. Guntur Red Chilli Powder - isManual: false
+   26. 26KG Rama Brand Rice - isManual: false
+   27. Red Chilli Powder - isManual: false
+   28. Sunflower Oil - isManual: false
+   29. Ghee - isManual: false
+   30. Bay Leaves - isManual: false
+   31. MTR Sambar Powder - isManual: false
+   32. Bomabay Ravva - isManual: false
+[2026-05-18T11:17:57.382Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:18:01.939Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:18:06.512Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:18:06.515Z] GET /api/menu/public/by-business-type?type=grocery&page=1&limit=8&includeCategories=true&skipTotal=true
+[2026-05-18T11:18:06.516Z] GET /api/categories?businessType=grocery
+📂 Category API called
+📂 Query params: { businessType: 'grocery' }
+📂 User from token: undefined
+📂 Returning cached categories for: "grocery"
+[2026-05-18T11:18:11.321Z] GET /uploads/vitamins.jpg
+[2026-05-18T11:18:11.322Z] GET /uploads/supplements.jpg
+[2026-05-18T11:18:11.323Z] GET /uploads/ayurvedic.jpg
+[2026-05-18T11:18:11.324Z] GET /uploads/masala-spices.jpg
+[2026-05-18T11:18:11.338Z] GET /uploads/fruits.webp
+[2026-05-18T11:18:11.339Z] GET /uploads/atta-flours-sooji.png
+[2026-05-18T11:18:11.339Z] GET /uploads/category-pharmacy.jpg
+[2026-05-18T11:18:11.340Z] GET /uploads/dals.jpg
+[2026-05-18T11:18:11.342Z] GET /uploads/medicinebanner.jpeg
+ Socket disconnected: PE7e0YPnZdkTgZrCAAAF
+[2026-05-18T11:18:13.644Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:18:27.403Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:18:57.330Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:19:11.220Z] GET /api/search/trending?limit=8
+[2026-05-18T11:19:20.411Z] GET /uploads/ayurvedic.jpg
+[2026-05-18T11:19:20.412Z] GET /uploads/category-pharmacy.jpg
+[2026-05-18T11:19:20.413Z] GET /uploads/supplements.jpg
+[2026-05-18T11:19:20.414Z] GET /uploads/fruits.webp
+[2026-05-18T11:19:20.414Z] GET /uploads/atta-flours-sooji.png
+[2026-05-18T11:19:20.415Z] GET /uploads/masala-spices.jpg
+[2026-05-18T11:19:20.416Z] GET /uploads/category-grocery.jpeg
+[2026-05-18T11:19:20.417Z] GET /uploads/dals.jpg
+[2026-05-18T11:19:20.419Z] GET /uploads/medicinebanner.jpeg
+[2026-05-18T11:19:20.421Z] GET /uploads/Ai1_Logo.png
+[2026-05-18T11:19:21.557Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:19:26.934Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:19:35.113Z] GET /uploads/grocerybanner.jpeg
+[2026-05-18T11:19:57.046Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:20:10.507Z] GET /uploads/foodbanner.jpg
+[2026-05-18T11:20:27.204Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:20:56.947Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:21:22.544Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:21:27.175Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:21:57.420Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:22:27.313Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:22:57.046Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:23:26.957Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:23:57.165Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:24:05.291Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:24:27.017Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:24:57.401Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:25:26.969Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:25:57.251Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:26:27.099Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:26:56.960Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:27:26.959Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:27:57.000Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:28:26.997Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:28:57.195Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:29:27.172Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:29:57.069Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:30:26.960Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:30:57.445Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:31:26.956Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:31:56.973Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:32:26.944Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:32:57.395Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:33:27.371Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:33:57.380Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:34:07.562Z] GET /api/wishlist
+Fetching wishlist for user: 69ac15d2b382832217eb8991
+[2026-05-18T11:34:07.579Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:34:07.579Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:34:07.582Z] GET /api/auth/profile
+[2026-05-18T11:34:07.585Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:34:07.586Z] GET /uploads/category-restaurant.jpeg
+[2026-05-18T11:34:07.587Z] GET /uploads/category-pharmacy.jpg
+[2026-05-18T11:34:07.588Z] GET /uploads/category-grocery.jpeg
+[2026-05-18T11:34:07.589Z] GET /uploads/Ai1_Logo.png
+[getAllPublicBusinesses] Found 25 published businesses in DB
+⚠️ No delivery partner found for user: new ObjectId('69ac15d2b382832217eb8991')
+ Socket connected: E0AKghdGJ9CwZqG5AAAH
+[2026-05-18T11:34:08.834Z] GET /api/categories?businessType=grocery
+📂 Category API called
+📂 Query params: { businessType: 'grocery' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "grocery"
+[2026-05-18T11:34:08.839Z] GET /api/products/new-arrivals?limit=100
+[2026-05-18T11:34:08.841Z] GET /api/flashsales/active
+[2026-05-18T11:34:08.845Z] GET /api/products/hot-selling?limit=100
+🔥 Hot Selling Request: {
+  limit: 50,
+  type: undefined,
+  category: undefined,
+  businessId: undefined
+}
+🔍 Manual Best Seller Query: {"inStock":true,"productTags":{"$in":["best_seller"]},"businessId":{"$ne":"6936b28f3c4a75eed968bf08"}}
+[2026-05-18T11:34:08.853Z] GET /api/categories?businessType=restaurant
+📂 Category API called
+📂 Query params: { businessType: 'restaurant' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "restaurant"
+[2026-05-18T11:34:08.857Z] GET /api/menu/public/by-business-type?type=pharmacy&limit=100&page=1
+[2026-05-18T11:34:08.860Z] GET /api/categories?businessType=pharmacy
+📂 Category API called
+📂 Query params: { businessType: 'pharmacy' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "pharmacy"
+[2026-05-18T11:34:08.863Z] GET /api/menu/public/by-business-type?type=grocery&limit=100&page=1
+[2026-05-18T11:34:08.865Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:34:08.865Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:34:08.867Z] GET /api/menu/public/all-products?limit=100&page=1
+[2026-05-18T11:34:08.869Z] GET /api/menu/public/by-business-type?type=restaurant&limit=100&page=1
+📂 Found 37 categories
+📂 Sample categories: [
+  { key: 'Atta, Flours & Sooji', parentKey: null },
+  { key: 'Breakfast & Instant Foods', parentKey: null },
+  { key: 'Cereals & Poha', parentKey: 'Breakfast & Instant Foods' }
+]
+📂 Found 61 categories
+📂 Sample categories: [
+  { key: 'idly', parentKey: 'south-indian' },
+  { key: 'non-vegetarian', parentKey: 'pasta' },
+  { key: 'pasta', parentKey: null }
+]
+📂 Found 63 categories
+📂 Sample categories: [
+  {
+    key: 'anti-inflammatory-pain-relief-medicines',
+    parentKey: 'prescription-medicines'
+  },
+  { key: 'iron-supplements', parentKey: 'vitamins' },
+  { key: 'supplements', parentKey: null }
+]
+📦 Found 2 manual best sellers (these go FIRST)
+📦 Manual Best Seller Names: [ 'Digene Mint Flovour', 'Digene Orange Flovour' ]
+[getAllPublicBusinesses] Found 25 published businesses in DB
+✅ Enriched 2 manual best sellers
+📊 Manual items: 2, Need 48 more from real best sellers
+[2026-05-18T11:34:09.069Z] GET /uploads/atta-flours-sooji.png
+[2026-05-18T11:34:09.072Z] GET /uploads/dals.jpg
+[2026-05-18T11:34:09.073Z] GET /uploads/fruits.webp
+[2026-05-18T11:34:09.073Z] GET /uploads/masala-spices.jpg
+[2026-05-18T11:34:09.538Z] GET /uploads/supplements.jpg
+[2026-05-18T11:34:09.555Z] GET /uploads/ayurvedic.jpg
+[2026-05-18T11:34:09.558Z] GET /uploads/vitamins.jpg
+[2026-05-18T11:34:15.614Z] GET /uploads/medicinebanner.jpeg
+📊 Found 31 real best sellers (these go AFTER manual)
+📊 Real Best Seller Names: [
+  'Lalitha Brand Idly Ravva',
+  'Double horse మినప గుళ్ళు',
+  'Masala Red Chillli Powder (2)'
+]
+🎯 FINAL ORDER (33 items):
+   1. Digene Mint Flovour - isManual: true
+   2. Digene Orange Flovour - isManual: true
+   3. Lalitha Brand Idly Ravva - isManual: false
+   4. Double horse మినప గుళ్ళు - isManual: false
+   5. Masala Red Chillli Powder (2) - isManual: false
+   6. Vermicelli Roast - isManual: false
+   7. Cashew - isManual: false
+   8. Nutmeg - isManual: false
+   9. Bhadrachalam Red Chilli Powder - isManual: false
+   10. ZYLORIC-100MG - isManual: false
+   11. Cinnamon Stick - isManual: false
+   12. Mong Dal - isManual: false
+   13. MultiGrain Wheat Flour - isManual: false
+   14. NOVASTAT-10MG TAB - isManual: false
+   15. ZYCOLCHIN TABS - isManual: false
+   16. ZUCAPRIDE M 500MG TAB - isManual: false
+   17. Garlic (medium) - isManual: false
+   18. Red Chilli Powder - isManual: false
+   19. 26kg Lalitha Brand Rice - isManual: false
+   20. de-cal plus - isManual: false
+   21. ZYCEL 200MG CAP - isManual: false
+   22. Urad Dal - isManual: false
+   23. Ghee - isManual: false
+   24. Bomabay Ravva - isManual: false
+   25. 26KG Rama Brand Rice - isManual: false
+   26. Guntur Red Chilli Powder - isManual: false
+   27. DR MOREPEN GLUCO MONITOR - isManual: false
+   28. NOVASTAT-20MG TAB - isManual: false
+   29. Red Chilli Powder - isManual: false
+   30. Bay Leaves - isManual: false
+   31. MTR Sambar Powder - isManual: false
+   32. Sunflower Oil - isManual: false
+   33. Bellary Red Chilli Powder - isManual: false
+[2026-05-18T11:34:36.909Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:35:07.084Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:35:10.150Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:35:37.264Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:36:06.898Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:36:15.115Z] GET /uploads/grocerybanner.jpeg
+ Socket disconnected: E0AKghdGJ9CwZqG5AAAH
+[2026-05-18T11:36:33.626Z] GET /api/wishlist
+Fetching wishlist for user: 69ac15d2b382832217eb8991
+[2026-05-18T11:36:33.635Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:36:33.635Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:36:33.637Z] GET /api/auth/profile
+[2026-05-18T11:36:33.638Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:36:33.638Z] GET /uploads/category-restaurant.jpeg
+[2026-05-18T11:36:33.639Z] GET /uploads/category-pharmacy.jpg
+[2026-05-18T11:36:33.640Z] GET /uploads/category-grocery.jpeg
+[2026-05-18T11:36:33.641Z] GET /uploads/Ai1_Logo.png
+⚠️ No delivery partner found for user: new ObjectId('69ac15d2b382832217eb8991')
+[getAllPublicBusinesses] Found 25 published businesses in DB
+ Socket connected: jKmdlNq66vckdstvAAAJ
+[2026-05-18T11:36:34.607Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:36:34.607Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:36:34.608Z] GET /api/menu/public/all-products?limit=100&page=1
+[2026-05-18T11:36:34.609Z] GET /api/menu/public/by-business-type?type=restaurant&limit=100&page=1
+[2026-05-18T11:36:34.611Z] GET /api/categories?businessType=restaurant
+📂 Category API called
+📂 Query params: { businessType: 'restaurant' }
+📂 User from token: undefined
+📂 Returning cached categories for: "restaurant"
+[2026-05-18T11:36:34.613Z] GET /api/menu/public/by-business-type?type=pharmacy&limit=100&page=1
+[2026-05-18T11:36:34.621Z] GET /api/categories?businessType=pharmacy
+📂 Category API called
+📂 Query params: { businessType: 'pharmacy' }
+📂 User from token: undefined
+📂 Returning cached categories for: "pharmacy"
+[2026-05-18T11:36:34.622Z] GET /api/menu/public/by-business-type?type=grocery&limit=100&page=1
+[2026-05-18T11:36:34.740Z] GET /api/categories?businessType=grocery
+📂 Category API called
+📂 Query params: { businessType: 'grocery' }
+📂 User from token: undefined
+📂 Returning cached categories for: "grocery"
+[2026-05-18T11:36:34.741Z] GET /api/products/new-arrivals?limit=100
+[2026-05-18T11:36:34.742Z] GET /api/flashsales/active
+[2026-05-18T11:36:34.743Z] GET /api/products/hot-selling?limit=100
+🔥 Hot Selling Request: {
+  limit: 50,
+  type: undefined,
+  category: undefined,
+  businessId: undefined
+}
+🔍 Manual Best Seller Query: {"inStock":true,"productTags":{"$in":["best_seller"]},"businessId":{"$ne":"6936b28f3c4a75eed968bf08"}}
+[getAllPublicBusinesses] Found 25 published businesses in DB
+[2026-05-18T11:36:34.776Z] GET /uploads/supplements.jpg
+[2026-05-18T11:36:34.777Z] GET /uploads/vitamins.jpg
+[2026-05-18T11:36:34.777Z] GET /uploads/ayurvedic.jpg
+📦 Found 2 manual best sellers (these go FIRST)
+📦 Manual Best Seller Names: [ 'Digene Mint Flovour', 'Digene Orange Flovour' ]
+✅ Enriched 2 manual best sellers
+📊 Manual items: 2, Need 48 more from real best sellers
+[2026-05-18T11:36:34.929Z] GET /uploads/atta-flours-sooji.png
+[2026-05-18T11:36:34.996Z] GET /uploads/dals.jpg
+[2026-05-18T11:36:35.002Z] GET /uploads/masala-spices.jpg
+[2026-05-18T11:36:35.004Z] GET /uploads/fruits.webp
+[2026-05-18T11:36:37.090Z] GET /uploads/medicinebanner.jpeg
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:36:40.817Z] GET /uploads/grocerybanner.jpeg
+📊 Found 31 real best sellers (these go AFTER manual)
+📊 Real Best Seller Names: [
+  'Lalitha Brand Idly Ravva',
+  'Double horse మినప గుళ్ళు',
+  'Masala Red Chillli Powder (2)'
+]
+🎯 FINAL ORDER (33 items):
+   1. Digene Mint Flovour - isManual: true
+   2. Digene Orange Flovour - isManual: true
+   3. Lalitha Brand Idly Ravva - isManual: false
+   4. Double horse మినప గుళ్ళు - isManual: false
+   5. Masala Red Chillli Powder (2) - isManual: false
+   6. Vermicelli Roast - isManual: false
+   7. Cashew - isManual: false
+   8. Nutmeg - isManual: false
+   9. Bhadrachalam Red Chilli Powder - isManual: false
+   10. ZYLORIC-100MG - isManual: false
+   11. ZUCAPRIDE M 500MG TAB - isManual: false
+   12. Cinnamon Stick - isManual: false
+   13. MultiGrain Wheat Flour - isManual: false
+   14. NOVASTAT-10MG TAB - isManual: false
+   15. ZYCOLCHIN TABS - isManual: false
+   16. Mong Dal - isManual: false
+   17. de-cal plus - isManual: false
+   18. ZYCEL 200MG CAP - isManual: false
+   19. Red Chilli Powder - isManual: false
+   20. 26kg Lalitha Brand Rice - isManual: false
+   21. Urad Dal - isManual: false
+   22. Garlic (medium) - isManual: false
+   23. Bellary Red Chilli Powder - isManual: false
+   24. Guntur Red Chilli Powder - isManual: false
+   25. Sunflower Oil - isManual: false
+   26. Bay Leaves - isManual: false
+   27. NOVASTAT-20MG TAB - isManual: false
+   28. DR MOREPEN GLUCO MONITOR - isManual: false
+   29. Bomabay Ravva - isManual: false
+   30. 26KG Rama Brand Rice - isManual: false
+   31. Red Chilli Powder - isManual: false
+   32. Ghee - isManual: false
+   33. MTR Sambar Powder - isManual: false
+[2026-05-18T11:37:03.192Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:37:33.117Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:38:03.394Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:38:33.534Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:39:03.111Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:39:19.367Z] GET /uploads/foodbanner.jpg
+[2026-05-18T11:39:33.313Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:40:03.179Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:40:33.469Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:41:03.565Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:41:33.241Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:42:03.418Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:42:33.467Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:42:51.936Z] GET /uploads/category-clothing.jpeg
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:43:03.536Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:43:33.165Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:44:03.185Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:44:33.506Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:45:03.604Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:45:33.200Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:46:03.283Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:46:33.315Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:47:03.579Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:47:33.172Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:48:03.331Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:48:33.302Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:49:03.377Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:49:33.200Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:50:03.288Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:50:33.397Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:51:03.466Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:51:33.562Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:52:03.281Z] GET /api/customer-requests/unread-count
+ Socket disconnected: jKmdlNq66vckdstvAAAJ
+[2026-05-18T11:52:06.268Z] GET /api/auth/profile
+[2026-05-18T11:52:06.283Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:52:06.285Z] GET /uploads/category-restaurant.jpeg
+[2026-05-18T11:52:06.286Z] GET /uploads/category-pharmacy.jpg
+[2026-05-18T11:52:06.288Z] GET /uploads/category-grocery.jpeg
+[2026-05-18T11:52:06.289Z] GET /uploads/Ai1_Logo.png
+⚠️ No delivery partner found for user: new ObjectId('69ac15d2b382832217eb8991')
+[2026-05-18T11:52:06.630Z] GET /api/wishlist
+Fetching wishlist for user: 69ac15d2b382832217eb8991
+[2026-05-18T11:52:06.634Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:52:06.635Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[getAllPublicBusinesses] Found 25 published businesses in DB
+ Socket connected: _FIwuq7CcT4mPVfkAAAL
+[2026-05-18T11:52:07.408Z] GET /api/categories?businessType=grocery
+📂 Category API called
+📂 Query params: { businessType: 'grocery' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "grocery"
+[2026-05-18T11:52:07.410Z] GET /api/products/new-arrivals?limit=100
+[2026-05-18T11:52:07.414Z] GET /api/flashsales/active
+[2026-05-18T11:52:07.416Z] GET /api/products/hot-selling?limit=100
+🔥 Hot Selling Request: {
+  limit: 50,
+  type: undefined,
+  category: undefined,
+  businessId: undefined
+}
+🔍 Manual Best Seller Query: {"inStock":true,"productTags":{"$in":["best_seller"]},"businessId":{"$ne":"6936b28f3c4a75eed968bf08"}}
+[2026-05-18T11:52:07.428Z] GET /api/restaurants/public/all
+[getAllPublicBusinesses] Request received at 2026-05-18T11:52:07.429Z
+[getAllPublicBusinesses] Query: lat=undefined, lng=undefined, type=undefined
+[2026-05-18T11:52:07.430Z] GET /api/menu/public/all-products?limit=100&page=1
+[2026-05-18T11:52:07.434Z] GET /api/menu/public/by-business-type?type=restaurant&limit=100&page=1
+📂 Found 37 categories
+📂 Sample categories: [
+  { key: 'Atta, Flours & Sooji', parentKey: null },
+  { key: 'Breakfast & Instant Foods', parentKey: null },
+  { key: 'Cereals & Poha', parentKey: 'Breakfast & Instant Foods' }
+]
+[2026-05-18T11:52:07.439Z] GET /api/categories?businessType=restaurant
+📂 Category API called
+📂 Query params: { businessType: 'restaurant' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "restaurant"
+[2026-05-18T11:52:07.441Z] GET /api/menu/public/by-business-type?type=pharmacy&limit=100&page=1
+[2026-05-18T11:52:07.442Z] GET /api/categories?businessType=pharmacy
+📂 Category API called
+📂 Query params: { businessType: 'pharmacy' }
+📂 User from token: undefined
+📂 Fetching categories for businessType: "pharmacy"
+[2026-05-18T11:52:07.444Z] GET /api/menu/public/by-business-type?type=grocery&limit=100&page=1
+📂 Found 61 categories
+📂 Sample categories: [
+  { key: 'idly', parentKey: 'south-indian' },
+  { key: 'non-vegetarian', parentKey: 'pasta' },
+  { key: 'pasta', parentKey: null }
+]
+📂 Found 63 categories
+📂 Sample categories: [
+  {
+    key: 'anti-inflammatory-pain-relief-medicines',
+    parentKey: 'prescription-medicines'
+  },
+  { key: 'iron-supplements', parentKey: 'vitamins' },
+  { key: 'supplements', parentKey: null }
+]
+[getAllPublicBusinesses] Found 25 published businesses in DB
+📦 Found 2 manual best sellers (these go FIRST)
+📦 Manual Best Seller Names: [ 'Digene Mint Flovour', 'Digene Orange Flovour' ]
+✅ Enriched 2 manual best sellers
+📊 Manual items: 2, Need 48 more from real best sellers
+[2026-05-18T11:52:07.858Z] GET /uploads/atta-flours-sooji.png
+[2026-05-18T11:52:07.859Z] GET /uploads/dals.jpg
+[2026-05-18T11:52:07.859Z] GET /uploads/fruits.webp
+[2026-05-18T11:52:07.860Z] GET /uploads/masala-spices.jpg
+[2026-05-18T11:52:08.056Z] GET /uploads/ayurvedic.jpg
+[2026-05-18T11:52:08.057Z] GET /uploads/vitamins.jpg
+[2026-05-18T11:52:08.059Z] GET /uploads/supplements.jpg
+[2026-05-18T11:52:14.179Z] GET /uploads/medicinebanner.jpeg
+📊 Found 31 real best sellers (these go AFTER manual)
+📊 Real Best Seller Names: [
+  'Lalitha Brand Idly Ravva',
+  'Double horse మినప గుళ్ళు',
+  'Masala Red Chillli Powder (2)'
+]
+🎯 FINAL ORDER (33 items):
+   1. Digene Mint Flovour - isManual: true
+   2. Digene Orange Flovour - isManual: true
+   3. Lalitha Brand Idly Ravva - isManual: false
+   4. Double horse మినప గుళ్ళు - isManual: false
+   5. Masala Red Chillli Powder (2) - isManual: false
+   6. Cashew - isManual: false
+   7. Nutmeg - isManual: false
+   8. Vermicelli Roast - isManual: false
+   9. Bhadrachalam Red Chilli Powder - isManual: false
+   10. ZYLORIC-100MG - isManual: false
+   11. Mong Dal - isManual: false
+   12. Cinnamon Stick - isManual: false
+   13. NOVASTAT-10MG TAB - isManual: false
+   14. ZYCOLCHIN TABS - isManual: false
+   15. MultiGrain Wheat Flour - isManual: false
+   16. ZUCAPRIDE M 500MG TAB - isManual: false
+   17. de-cal plus - isManual: false
+   18. Red Chilli Powder - isManual: false
+   19. Garlic (medium) - isManual: false
+   20. Urad Dal - isManual: false
+   21. ZYCEL 200MG CAP - isManual: false
+   22. 26kg Lalitha Brand Rice - isManual: false
+   23. NOVASTAT-20MG TAB - isManual: false
+   24. DR MOREPEN GLUCO MONITOR - isManual: false
+   25. Red Chilli Powder - isManual: false
+   26. Guntur Red Chilli Powder - isManual: false
+   27. Ghee - isManual: false
+   28. Bay Leaves - isManual: false
+   29. MTR Sambar Powder - isManual: false
+   30. Bellary Red Chilli Powder - isManual: false
+   31. Bomabay Ravva - isManual: false
+   32. Sunflower Oil - isManual: false
+   33. 26KG Rama Brand Rice - isManual: false
+[2026-05-18T11:52:35.912Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:53:06.037Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:53:36.094Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:54:06.048Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:54:15.308Z] GET /uploads/grocerybanner.jpeg
+[2026-05-18T11:54:36.099Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:54:55.082Z] GET /uploads/foodbanner.jpg
+[2026-05-18T11:55:05.851Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:55:16.977Z] GET /uploads/category-clothing.jpeg
+[2026-05-18T11:55:36.088Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:56:06.107Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:56:26.551Z] GET /api/products/68c192e1f1c3b5276e4f23af
+[2026-05-18T11:56:27.557Z] GET /api/menu/public/by-business-type?type=pharmacy&category=otc-medicines&limit=10
+[2026-05-18T11:56:36.194Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:56:37.736Z] POST /api/cart
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T11:56:44.487Z] GET /api/customer-address
+ Socket connected: A889hbDOlfVsq1StAAAN
+[2026-05-18T11:56:44.532Z] POST /api/cart-offers/evaluate
+[2026-05-18T11:56:44.536Z] POST /api/settings/calculate-checkout
+[2026-05-18T11:56:48.762Z] DELETE /api/cart/item/6a0add35130c6f6f22803d82
+[2026-05-18T11:56:49.794Z] GET /api/cart
+[2026-05-18T11:56:50.815Z] POST /api/cart-offers/evaluate
+[2026-05-18T11:56:50.817Z] POST /api/settings/calculate-checkout
+[2026-05-18T11:57:05.813Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:57:10.019Z] POST /api/orders/place-order
+[2026-05-18T11:57:36.039Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:58:06.048Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:58:36.179Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T11:59:05.772Z] GET /api/customer-requests/unread-count
+[2026-05-18T11:59:36.007Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:00:05.960Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:00:36.201Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T12:01:05.771Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:01:35.859Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:02:05.947Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:02:36.051Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T12:03:05.773Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:03:35.834Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:04:05.929Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:04:36.065Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T12:05:06.094Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:05:35.836Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:06:05.911Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:06:36.017Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T12:07:06.100Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:07:35.718Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:08:05.934Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:08:36.021Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T12:09:06.161Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:09:36.191Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:10:05.853Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:10:36.016Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T12:11:06.160Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:11:35.808Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:12:05.882Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:12:36.006Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T12:13:06.104Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:13:35.706Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:14:05.908Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:14:35.911Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T12:15:06.061Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:15:35.721Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:16:05.803Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:16:36.013Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T12:17:06.112Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:17:36.163Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:18:05.790Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:18:35.857Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T12:19:05.962Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:19:35.777Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:20:05.891Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:20:35.871Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T12:21:05.952Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:21:36.060Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:22:06.137Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:22:36.032Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[2026-05-18T12:23:05.950Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:23:35.982Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:24:06.162Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:24:35.731Z] GET /api/customer-requests/unread-count
+✅ Cache warm-up done — 4 succeeded, 0 failed
+[2026-05-18T12:25:05.889Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:25:36.052Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:26:06.137Z] GET /api/customer-requests/unread-count
+[2026-05-18T12:26:35.734Z] GET /api/customer-requests/unread-count
+🔥 Warming up new arrivals cache...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node server.js`[39m
+✅ Firebase Admin SDK initialized via serviceAccountKey.json
+=== CONTROLLER EXPORTS ===
+createReturnRequest: function
+getReturnByOrder: function
+getMyReturns: function
+getReturnById: function
+getBusinessReturns: function
+getBusinessReturnStats: function
+updateReturnStatus: function
+=========================
+protect: function
+restaurantMiddleware: function
+ Server running on port 5000
+[2026-05-18T12:27:06.203Z] GET /api/customer-requests/unread-count
+ Socket connected: KHVT3oJv1CV7HX_gAAAC
+ Socket connected: 7wl5EEZeHbj_WzwVAAAD
+MongoDB Connected
+Connected to MongoDB with monitoring
+🔥 Warming up new arrivals cache...

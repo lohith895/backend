@@ -1,6 +1,8 @@
 const Menu = require('../models/menuModel');
 const buildSearchKeys = require("../utils/buildSearchKeys");
 const mongoose = require('mongoose');
+const NodeCache = require("node-cache");
+const responseCache = new NodeCache({ stdTTL: 300, checkperiod: 60 }); // 5 minutes cache
 const {
   uploadBase64ImageToS3,
   getS3ObjectUrl,
@@ -10,6 +12,28 @@ const {
 const Business = require('../models/businessModel');
 const { convertCurrency } = require('../utils/currency');
 const FlashSale = require('../models/FlashsaleModel');
+const Category = require('../models/categoryModel');
+const { clearCategoryCache } = require('./categoryController');
+
+/* ------------------------------ Caching ------------------------------ */
+const categoryListCache = new Map();
+const CATEGORY_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+
+const byBusinessTypeCache = new Map();
+const BY_TYPE_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+const instoreMenuCache = new Map();
+
+/**
+ * Clears all menu-related caches.
+ */
+function clearAllMenuCaches() {
+  categoryListCache.clear();
+  byBusinessTypeCache.clear();
+  responseCache.flushAll();
+  instoreMenuCache.clear();
+  console.log("♻️ All menu caches cleared");
+}
 
 /**
  * Returns Map<menuItemId_string, { salePrice, discountPercentage, originalPrice,
@@ -46,21 +70,47 @@ const formatProductPhotos = (data) => {
   if (Array.isArray(data)) {
     return data.map(item => formatProductPhotos(item));
   }
+
+  // Handle nested items or categories arrays
   if (data.items && Array.isArray(data.items)) {
     data.items = data.items.map(item => formatProductPhotos(item));
   }
   if (data.categories && Array.isArray(data.categories)) {
-    data.categories = data.categories.map(item => formatProductPhotos(item));
+    data.categories = data.categories.map(cat => {
+      // Only format preview items within categories, don't mutate category metadata
+      if (cat.previews && Array.isArray(cat.previews)) {
+        cat.previews = cat.previews.map(item => formatProductPhotos(item));
+      }
+      return cat;
+    });
   }
+
+  // Ensure photos is an array
   if (data.photos) {
     if (Array.isArray(data.photos)) {
-      data.photos = data.photos.map(p => ensureFullUrl(p));
+      data.photos = data.photos.map(p => typeof p === 'string' ? ensureFullUrl(p) : p).filter(p => typeof p === 'string');
     } else if (typeof data.photos === 'string') {
       data.photos = [ensureFullUrl(data.photos)];
+    } else {
+      data.photos = [];
+    }
+  } else {
+    data.photos = [];
+  }
+
+  // Fallback image to first photo if missing or invalid
+  if (typeof data.image !== 'string' || !data.image) {
+    if (data.photos && data.photos.length > 0) {
+      data.image = data.photos[0];
+    } else {
+      data.image = null;
     }
   }
-  if (data.image) data.image = ensureFullUrl(data.image);
-  
+
+  if (data.image && typeof data.image === 'string') {
+    data.image = ensureFullUrl(data.image);
+  }
+
   if (data.product) {
     data.product = formatProductPhotos(data.product);
   }
@@ -72,7 +122,6 @@ const formatProductPhotos = (data) => {
 const MASTER_BUSINESS_NAME = 'master business';
 const INSTORE_PAGE_SIZE_DEFAULT = 40;
 const INSTORE_CACHE_TTL_MS = 15 * 1000;
-const instoreMenuCache = new Map();
 
 let MASTER_BUSINESS_ID = null;
 
@@ -91,6 +140,117 @@ async function getMasterBusinessId() {
 
   MASTER_BUSINESS_ID = business._id;
   return MASTER_BUSINESS_ID;
+}
+
+/**
+ * Gets or sets cached category aggregation results
+ */
+async function getCachedCategoryAggregation(businessType, businessIds, baseMatch, options = {}) {
+  const includePreviews = options.includePreviews === true;
+  const safeType = (businessType || "all").toString().toLowerCase().trim();
+  const sortedIds = Array.isArray(businessIds) ? [...businessIds].sort().join(",") : "";
+  const cacheKey = `${safeType}_${sortedIds}_${includePreviews ? "with-previews" : "meta-only"}`;
+  const cached = categoryListCache.get(cacheKey);
+
+  if (cached && (Date.now() - cached.timestamp < CATEGORY_CACHE_TTL)) {
+    return cached.data;
+  }
+
+  const metadata = await Menu.aggregate([
+    { $match: baseMatch },
+    {
+      $group: {
+        _id: {
+          category: "$category",
+          subcategory: "$subcategory",
+        },
+        count: { $sum: 1 },
+      },
+    },
+    {
+      $group: {
+        _id: "$_id.category",
+        subcategories: {
+          $push: {
+            name: "$_id.subcategory",
+            count: "$count",
+          },
+        },
+        totalItems: { $sum: "$count" },
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        category: "$_id",
+        totalItems: 1,
+        subcategories: {
+          $filter: {
+            input: "$subcategories",
+            as: "s",
+            cond: { $ne: ["$$s.name", null] },
+          },
+        },
+      },
+    },
+    { $sort: { category: 1 } },
+  ]);
+
+  if (metadata.length === 0) return [];
+
+  if (!includePreviews) {
+    categoryListCache.set(cacheKey, {
+      data: metadata,
+      timestamp: Date.now(),
+    });
+    return metadata;
+  }
+
+  const previewResults = await Promise.all(
+    metadata.slice(0, 40).map(async (cat) => {
+      try {
+        const items = await Menu.find(
+          { ...baseMatch, category: cat.category },
+          {
+            _id: 1,
+            name: 1,
+            category: 1,
+            subcategory: 1,
+            totalPrice: 1,
+            salePrice: 1,
+            photos: 1,
+            businessId: 1,
+            businessType: 1,
+            inStock: 1,
+            quantity: 1,
+            productTags: 1,
+          }
+        )
+          .sort({ createdAt: -1 })
+          .limit(8)
+          .lean();
+        return { category: cat.category, items };
+      } catch (err) {
+        console.error(`Preview fetch failed for ${cat.category}:`, err);
+        return { category: cat.category, items: [] };
+      }
+    })
+  );
+
+  const categoryAggregation = metadata.map((cat) => {
+    const preview = previewResults.find((p) => p.category === cat.category);
+    return {
+      ...cat,
+      previews: preview ? preview.items : [],
+    };
+  });
+
+  categoryListCache.set(cacheKey, {
+    data: categoryAggregation,
+    timestamp: Date.now(),
+  });
+
+  return categoryAggregation;
 }
 
 /* ------------------------------ Helpers ------------------------------ */
@@ -597,11 +757,21 @@ const getMenuItemsByBusinessType = async (req, res) => {
       category,
       subcategory,
       page = 1,
-      limit = 100,
-      businessId,
+      limit = 12,
+      businessId: qBusinessId,
       q,
       sort,
+      skipCategories,
+      includeCategoryPreviews,
     } = req.query;
+
+    // PERFORMANCE: Generate a unique cache key for this exact query
+    const responseCacheKey = `business_type_${type}_${category}_${subcategory}_${page}_${limit}_${qBusinessId}_${q}_${sort}_${skipCategories}_${includeCategoryPreviews}`;
+    const cachedResponse = responseCache.get(responseCacheKey);
+    if (cachedResponse) {
+      res.setHeader('Cache-Control', 'public, max-age=300'); // Tell browser to cache in memory for 5 mins
+      return res.json(cachedResponse);
+    }
 
     if (!type) {
       return res.status(400).json({
@@ -610,96 +780,55 @@ const getMenuItemsByBusinessType = async (req, res) => {
       });
     }
 
+    const pageNum = Math.max(+page, 1);
+    const pageSize = Math.min(+limit || 8, 500);
+    const skip = (pageNum - 1) * pageSize;
+    const shouldSkipCategories = skipCategories === "true" || skipCategories === true;
+    const shouldIncludeCategoryPreviews =
+      includeCategoryPreviews === "true" || includeCategoryPreviews === true;
+
+    // ── Resolve businessIds ──
     let businessIds = [];
-
-    if (businessId && mongoose.Types.ObjectId.isValid(businessId)) {
-      const business = await Business.findOne({
-        _id: businessId,
-        type,
-        status: "published",
-      }).select("_id");
-
-      if (!business) {
-        return res.json({
-          success: true,
-          data: {
-            items: [],
-            categories: [],
-            totalItems: 0,
-            totalPages: 1,
-          },
-        });
+    if (qBusinessId && mongoose.Types.ObjectId.isValid(qBusinessId)) {
+      const bizFilter = { _id: qBusinessId, status: "published" };
+      
+      let biz = null;
+      if (type && type !== "all" && type !== "undefined") {
+        biz = await Business.findOne({ 
+          ...bizFilter, 
+          type: { $regex: new RegExp(`^${type}$`, "i") } 
+        }, { _id: 1 }).lean();
       }
-
-      businessIds = [business._id];
+      
+      if (!biz) {
+        biz = await Business.findOne(bizFilter, { _id: 1 }).lean();
+      }
+      
+      businessIds = biz ? [biz._id] : [];
     } else {
-      const businesses = await Business.find(
-        { type, status: "published", showToCustomers: { $ne: false } },
-        { _id: 1 }
-      );
-
-      businessIds = businesses.map((b) => b._id);
-
-      if (!businessIds.length) {
-        return res.json({
-          success: true,
-          data: {
-            items: [],
-            categories: [],
-            totalItems: 0,
-            totalPages: 1,
-          },
-        });
+      const bizFilter = { status: "published", showToCustomers: { $ne: false } };
+      if (type && type !== "all" && type !== "undefined") {
+        bizFilter.type = { $regex: new RegExp(`^${type}$`, "i") };
       }
+
+      const businesses = await Business.find(bizFilter, { _id: 1 }).lean();
+      businessIds = businesses.map((b) => b._id);
     }
 
+    if (!businessIds.length) {
+      return res.json({
+        success: true,
+        data: { items: [], categories: [], totalItems: 0, totalPages: 1, hasMore: false },
+      });
+    }
+
+    // ── Base match ─────────────────────────────────────────────────────────
     const baseMatch = {
       businessId: { $in: businessIds },
       status: { $ne: "deleted" },
     };
 
-    const categoryAggregation = await Menu.aggregate([
-      { $match: baseMatch },
-      {
-        $group: {
-          _id: {
-            category: "$category",
-            subcategory: "$subcategory",
-          },
-          count: { $sum: 1 },
-        },
-      },
-      {
-        $group: {
-          _id: "$_id.category",
-          subcategories: {
-            $push: {
-              name: "$_id.subcategory",
-              count: "$count",
-            },
-          },
-          totalItems: { $sum: "$count" },
-        },
-      },
-      {
-        $project: {
-          _id: 0,
-          category: "$_id",
-          totalItems: 1,
-          subcategories: {
-            $filter: {
-              input: "$subcategories",
-              as: "s",
-              cond: { $ne: ["$$s.name", null] },
-            },
-          },
-        },
-      },
-      { $sort: { category: 1 } },
-    ]);
-
     const menuMatch = { ...baseMatch };
-
     if (category) menuMatch.category = category;
     if (subcategory) menuMatch.subcategory = subcategory;
 
@@ -707,21 +836,22 @@ const getMenuItemsByBusinessType = async (req, res) => {
       const search = String(q).trim();
       menuMatch.$or = [
         { name: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
         { category: { $regex: search, $options: "i" } },
         { subcategory: { $regex: search, $options: "i" } },
       ];
     }
 
-    const pageNum = Math.max(+page, 1);
-    const pageSize = Math.min(+limit, 100);
-    const skip = (pageNum - 1) * pageSize;
-
     let sortObj = { createdAt: -1 };
     if (sort === "price") sortObj = { totalPrice: 1 };
     if (sort === "-price") sortObj = { totalPrice: -1 };
 
-    const [items, countArr] = await Promise.all([
+    // PERFORMANCE: Use Promise.all to fetch categories, items, and count in parallel
+    const [categoryAggregation, items, countArr] = await Promise.all([
+      shouldSkipCategories
+        ? []
+        : getCachedCategoryAggregation(type, businessIds, baseMatch, {
+          includePreviews: shouldIncludeCategoryPreviews,
+        }),
       Menu.aggregate([
         { $match: menuMatch },
         { $sort: sortObj },
@@ -753,25 +883,33 @@ const getMenuItemsByBusinessType = async (req, res) => {
         },
         { $project: { business: 0 } },
       ]),
-      Menu.countDocuments(menuMatch),
+      Menu.aggregate([{ $match: menuMatch }, { $count: "total" }]),
     ]);
 
-    return res.json({
+    const totalItems = countArr[0]?.total || 0;
+    const totalPages = Math.max(Math.ceil(totalItems / pageSize), 1);
+    const hasMore = pageNum < totalPages;
+
+    const finalResponse = {
       success: true,
       data: formatProductPhotos({
         items,
         categories: categoryAggregation,
         page: pageNum,
-        totalItems: countArr,
-        totalPages: Math.max(Math.ceil(countArr / pageSize), 1),
+        totalItems,
+        totalPages,
+        hasMore,
       }),
-    });
+    };
+
+    // Store in cache for 5 minutes
+    responseCache.set(responseCacheKey, finalResponse);
+
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.json(finalResponse);
   } catch (err) {
     console.error("getMenuItemsByBusinessType error:", err);
-    return res.status(500).json({
-      success: false,
-      message: "Server error",
-    });
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
@@ -1114,6 +1252,8 @@ const addItemFromMasterInventory = async (req, res) => {
         menuItem: created,
       });
     }
+
+    clearAllMenuCaches();
 
     res.status(201).json({
       success: true,
@@ -1626,15 +1766,15 @@ const getAllMenuItemsInstore = async (req, res) => {
         .lean({ virtuals: true }),
       shouldIncludeCategoryCounts
         ? Menu.aggregate([
-            { $match: { businessId } },
-            {
-              $group: {
-                _id: { $ifNull: ['$category', 'uncategorized'] },
-                count: { $sum: 1 },
-              },
+          { $match: { businessId } },
+          {
+            $group: {
+              _id: { $ifNull: ['$category', 'uncategorized'] },
+              count: { $sum: 1 },
             },
-            { $sort: { count: -1, _id: 1 } },
-          ])
+          },
+          { $sort: { count: -1, _id: 1 } },
+        ])
         : Promise.resolve([]),
     ]);
 
@@ -1769,6 +1909,27 @@ const createMenuItem = async (req, res) => {
     const creatorBusinessType = getBusinessTypeFromDoc(req.restaurant);
     const masterBusinessId = await getMasterBusinessId();
 
+    /* --- CATEGORY SYNC LOGIC --- */
+    if (category !== 'uncategorized') {
+      const categoryKey = category.replace(/\s+/g, '-');
+      const catBusinessType = creatorBusinessType || 'all';
+
+      // Check and update/insert Category in 'categories' collection
+      await Category.findOneAndUpdate(
+        { key: categoryKey, businessType: catBusinessType },
+        {
+          $setOnInsert: {
+            name: (req.body.category || category).toString().trim(),
+            isCustom: true
+          }
+        },
+        { upsert: true }
+      );
+      // Clear dropdown cache so the new category appears immediately
+      clearCategoryCache(catBusinessType);
+    }
+    /* --- END CATEGORY SYNC --- */
+
     const { hasVariants, variants } = computeVariantsFields(req.body);
 
     const searchKeys = await buildSearchKeys(req.body.name || "");
@@ -1821,6 +1982,7 @@ const createMenuItem = async (req, res) => {
       });
     }
 
+    clearAllMenuCaches();
     res.status(201).json(savedStoreItem);
   } catch (error) {
     console.error('[menuController.js][createMenuItem]', error);
@@ -1930,6 +2092,7 @@ const bulkCreateMenuItems = async (req, res) => {
       });
     }
 
+    clearAllMenuCaches();
     res.status(201).json(storeItems);
   } catch (error) {
     console.error('[menuController.js][bulkCreateMenuItems] Error:', error);
@@ -2155,6 +2318,7 @@ const updateMenuItem = async (req, res) => {
       });
     }
 
+    clearAllMenuCaches();
     res.json(updatedItem);
   } catch (error) {
     console.error('[menuController.js][updateMenuItem]', error);
@@ -2189,6 +2353,7 @@ const deleteMenuItem = async (req, res) => {
         deletedItemId: req.params.id,
       });
     }
+    clearAllMenuCaches();
     res.json({ message: 'Menu item deleted' });
   } catch (error) {
     console.error('[menuController.js][deleteMenuItem]', error);
@@ -2230,6 +2395,7 @@ const bulkDeleteMenuItems = async (req, res) => {
         .json({ message: 'No menu items found to delete' });
     }
 
+    clearAllMenuCaches();
     res.json({
       message: `${result.deletedCount} menu items deleted successfully`,
       deletedCount: result.deletedCount,
@@ -2374,6 +2540,25 @@ const createMenuItemByAdmin = async (req, res) => {
       req.body.category?.toString().trim().toLowerCase() || 'uncategorized';
     const subcategory =
       req.body.subcategory?.toString().trim().toLowerCase() || 'general';
+
+    /* --- CATEGORY SYNC LOGIC FOR ADMIN --- */
+    if (category !== 'uncategorized') {
+      const categoryKey = category.replace(/\s+/g, '-');
+      const catBusinessType = effectiveBusinessType || 'all';
+
+      await Category.findOneAndUpdate(
+        { key: categoryKey, businessType: catBusinessType },
+        {
+          $setOnInsert: {
+            name: (req.body.category || category).toString().trim(),
+            isCustom: true
+          }
+        },
+        { upsert: true }
+      );
+      clearCategoryCache(catBusinessType);
+    }
+    /* --- END CATEGORY SYNC --- */
 
     let photoUrl = null;
     if (
@@ -2627,15 +2812,15 @@ const getInstoreMenuByAdmin = async (req, res) => {
         .lean({ virtuals: true }),
       shouldIncludeCategoryCounts
         ? Menu.aggregate([
-            { $match: { businessId: business._id } },
-            {
-              $group: {
-                _id: { $ifNull: ['$category', 'uncategorized'] },
-                count: { $sum: 1 },
-              },
+          { $match: { businessId: business._id } },
+          {
+            $group: {
+              _id: { $ifNull: ['$category', 'uncategorized'] },
+              count: { $sum: 1 },
             },
-            { $sort: { count: -1, _id: 1 } },
-          ])
+          },
+          { $sort: { count: -1, _id: 1 } },
+        ])
         : Promise.resolve([]),
     ]);
 
@@ -3398,10 +3583,10 @@ const getMenuStats = async (req, res) => {
     });
   } catch (error) {
     console.error('[getMenuStats] Error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
       message: 'Failed to fetch menu statistics',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -3442,10 +3627,10 @@ const getMenuItemsPaginated = async (req, res) => {
     });
   } catch (error) {
     console.error('[getMenuItemsPaginated] Error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
       message: 'Failed to fetch paginated menu items',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -3474,10 +3659,10 @@ const getMenuStatsByAdmin = async (req, res) => {
     });
   } catch (error) {
     console.error('[getMenuStatsByAdmin] Error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
       message: 'Failed to fetch menu statistics',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -3519,10 +3704,10 @@ const getMenuItemsPaginatedByAdmin = async (req, res) => {
     });
   } catch (error) {
     console.error('[getMenuItemsPaginatedByAdmin] Error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
       message: 'Failed to fetch paginated menu items',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -3535,7 +3720,7 @@ module.exports = {
   getMenuStatsByAdmin,
   getMenuItemsPaginated,
   getMenuItemsPaginatedByAdmin,
-  
+
   // pagination & public
   getMenuItemsPaged,
   getMenuItemsPagedPublic,
@@ -3599,3 +3784,5 @@ module.exports = {
 
   resolveVariantForProduct,
 };
+
+module.exports.clearByTypeCache = clearAllMenuCaches;

@@ -9,7 +9,7 @@ const authMiddleware = (req, res, next) => {
     }
 
     if (!token) {
-        return res.status(401).json({ message: '' });
+        return res.status(401).json({ message: 'Authentication token is missing' });
     }
 
     try {

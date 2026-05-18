@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Order = require("../models/orderModel");
 const User = require("../models/userModel");
 const Menu = require("../models/menuModel");
@@ -1022,7 +1023,7 @@ exports.placeOrder = async (req, res) => {
       customerAddress: customerAddressId,
 
       customerName,
-      customerPhone,
+      customerPhone: customerPhone ? Number(String(customerPhone).replace(/\D/g, "")) || 0 : 0,
 
       // deliveryLocation:
       //   orderType === "delivery"
@@ -1051,9 +1052,7 @@ exports.placeOrder = async (req, res) => {
     if (Array.isArray(rCoords) && rCoords.length === 2 && rCoords[0] !== 0 && rCoords[1] !== 0) {
       newOrder.restaurantLocation = {
         type: 'Point',
-        coordinates: [rCoords[0], rCoords[1]],
-        name: restaurant.name,
-        address: restaurant.address || null
+        coordinates: [rCoords[0], rCoords[1]]
       };
     } else {
       newOrder.restaurantLocation = undefined; // omit entirely — no valid coords
@@ -1071,13 +1070,7 @@ exports.placeOrder = async (req, res) => {
         coordinates: [
           customerAddressLocation.coordinates[0],
           customerAddressLocation.coordinates[1],
-        ],
-        address: [
-          customerAddressData?.street,
-          customerAddressData?.city,
-          customerAddressData?.state,
-          customerAddressData?.pincode,
-        ].filter(Boolean).join(", "),
+        ]
       };
     } else if (orderType === "delivery" && customerAddressId) {
       try {
@@ -1086,13 +1079,7 @@ exports.placeOrder = async (req, res) => {
         if (Array.isArray(dCoords) && dCoords.length === 2 && dCoords[0] !== 0 && dCoords[1] !== 0) {
           newOrder.deliveryLocation = {
             type: 'Point',
-            coordinates: [dCoords[0], dCoords[1]],
-            address: [
-              deliveryAddr.street,
-              deliveryAddr.city,
-              deliveryAddr.state,
-              deliveryAddr.pincode
-            ].filter(Boolean).join(', ')
+            coordinates: [dCoords[0], dCoords[1]]
           };
         } else {
           newOrder.deliveryLocation = undefined; // omit — no valid coords
@@ -3914,7 +3901,6 @@ exports.assignDeliveryPartner = async (req, res) => {
     }
 
     const DeliveryPartner = require("../models/deliveryPartnerModel");
-    const mongoose = require("mongoose");
     const objectId = new mongoose.Types.ObjectId(deliveryPartnerId);
 
     // Try finding by DeliveryPartner._id first, then fall back to user ID

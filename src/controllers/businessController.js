@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const path = require('path');
 const Business = require('../models/businessModel');
 const geolib = require('geolib');
@@ -452,19 +453,30 @@ const updateBusinessProfile = async (req, res) => {
 // Get all businesses (public route - no auth required)
 const getAllPublicBusinesses = async (req, res) => {
     try {
-        const { lat, lng, type } = req.query;
+        console.log(`[getAllPublicBusinesses] Request received at ${new Date().toISOString()}`);
+
+        let { lat, lng, type } = req.query;
+        
+        // Handle "null" or "undefined" strings from frontend
+        if (lat === "null" || lat === "undefined") lat = null;
+        if (lng === "null" || lng === "undefined") lng = null;
+
+        console.log(`[getAllPublicBusinesses] Query: lat=${lat}, lng=${lng}, type=${type}`);
+        
         let query = { status: 'published', showToCustomers: { $ne: false } };
         if (type && type !== "all") {
+            const typeRegex = new RegExp(`^${type}$`, "i");
             query.$or = [
-                { serviceType: type },
-                { type: type }
+                { serviceType: typeRegex },
+                { type: typeRegex }
             ];
         }
         
-        //  FIX: Select full address, not just address.pinCode
         const businesses = await Business.find(query)
             .select('name displayName serviceType images.profile description rating location type operatingHours subdomain owner address')
             .lean();
+            
+        console.log(`[getAllPublicBusinesses] Found ${businesses.length} published businesses in DB`);
             
         const now = moment().tz('Asia/Kolkata');
         const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -473,11 +485,13 @@ const getAllPublicBusinesses = async (req, res) => {
         
         const formattedBusinesses = businesses.map(business => {
             let distance = null;
-            if (lat && lng && business.location && business.location.lat && business.location.lng) {
-                const distanceInMeters = geolib.getDistance(
-                    { latitude: parseFloat(lat), longitude: parseFloat(lng) },
-                    { latitude: business.location.lat, longitude: business.location.lng }
-                );
+            if (lat !== null && lng !== null && 
+                business.location && 
+                business.location.lat !== undefined && business.location.lat !== null &&
+                business.location.lng !== undefined && business.location.lng !== null) {
+                const userCoords = { latitude: parseFloat(lat), longitude: parseFloat(lng) };
+                const bizCoords = { latitude: business.location.lat, longitude: business.location.lng };
+                const distanceInMeters = geolib.getDistance(userCoords, bizCoords);
                 distance = distanceInMeters / 1000;
             }
             
@@ -523,10 +537,16 @@ const getAllPublicBusinesses = async (req, res) => {
         });
         
         if (lat && lng) {
-            const filteredBusinesses = formattedBusinesses.filter(business =>
-                business.distance !== null && business.distance <= 50
-            );
+            console.log(`[getAllPublicBusinesses] Filtering by distance from lat=${lat}, lng=${lng}`);
+            const filteredBusinesses = formattedBusinesses.filter(business => {
+                const isNearby = business.distance !== null && business.distance <= 100000;
+                if (!isNearby) {
+                    console.log(`[getAllPublicBusinesses] Filtering out ${business.name}: distance=${business.distance}`);
+                }
+                return isNearby;
+            });
             filteredBusinesses.sort((a, b) => a.distance - b.distance);
+            console.log(`[getAllPublicBusinesses] Returning ${filteredBusinesses.length} nearby businesses`);
             res.json({ success: true, data: filteredBusinesses });
         } else {
             res.json({ success: true, data: formattedBusinesses });
@@ -601,6 +621,8 @@ const normalizeAddress = (address) => {
 // Get a specific business's public details
 const getPublicBusinessById = async (req, res) => {
     try {
+        console.log(`[getPublicBusinessById] Requested ID: "${req.params.id}"`);
+
         const cacheKey = getPublicBusinessCacheKey(
             req.params.id,
             req.query.lat,
@@ -612,16 +634,20 @@ const getPublicBusinessById = async (req, res) => {
             return res.json(cachedPayload);
         }
 
-        const business = await Business.findOne({
-            _id: req.params.id,
-            status: 'published'
-        })
+        let query = { status: 'published' };
+        if (mongoose.Types.ObjectId.isValid(req.params.id)) {
+            query._id = req.params.id;
+        } else {
+            query.subdomain = req.params.id.toLowerCase();
+        }
+
+        const business = await Business.findOne(query)
         //  FIX: Select full address
         .select('name displayName images.profile description location operatingHours serviceType type owner deliveryHandledBy paymentModesAccepted gstRegistrationType gstNumber address contact contactNumber phone')
         .lean();
         
         if (!business) {
-            return res.status(404).json({ message: 'Business not found' });
+            return res.status(200).json({ success: false, message: 'Business not found' });
         }
         
         let distance = null;
@@ -742,7 +768,7 @@ const getAllBusinessesForAdmin = async (req, res) => {
             status: business.status,
             currentStep: business.currentStep,
             owner: business.owner,
-            profile: business.images?.profile,
+            profile: ensureFullUrl(business.images?.profile),
             contact: business.contact,
             address: business.address,
             createdAt: business.createdAt,
@@ -778,7 +804,7 @@ const getBusinessProfileByOwnerId = async (req, res) => {
         }
         const business = await Business.findOne({ owner: ownerId });
         if (!business) {
-            return res.status(404).json({ message: 'Business not found for this owner' });
+            return res.status(200).json({ success: false, message: 'Business not found or not published' });
         }
         res.json({ success: true, data: business });
     } catch (error) {

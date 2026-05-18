@@ -64,6 +64,7 @@ const locationRoutes = require('./src/routes/locationRoutes');
 const returnRoutes = require('./src/routes/returnRoutes');
 const flashSaleRoutes = require('./src/routes/FlashsaleRoutes');
 const promoCodeRoutes = require('./src/routes/PromocodeRoutes');
+const imageProxyRoutes = require('./src/routes/imageProxyRoutes');
 
 
 const app = express();
@@ -517,6 +518,10 @@ io.on('connection', (socket) => {
 });
 
 // Middleware
+app.use((req, res, next) => {
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+    next();
+});
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json({ limit: '50mb' }));
@@ -552,6 +557,7 @@ app.use('/api/returns', returnRoutes);
 app.use('/api/flashsales', flashSaleRoutes);
 app.use('/api/saved-stores', require('./src/routes/savedStoreRoutes'));
 app.use('/api/promocodes', promoCodeRoutes);
+app.use('/api/images', imageProxyRoutes);
 
 
 

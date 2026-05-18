@@ -1,24 +1,49 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const User = require('../models/userModel');
-const Order = require('../models/orderModel');
 const fs = require('fs');
 const path = require('path');
 const admin = require('firebase-admin');
+
+// Models
+const User = require('../models/userModel');
+const Order = require('../models/orderModel');
 const Restaurant = require('../models/businessModel');
-const sendLoginOTP = require('../utils/sms/sendLoginOTP');
-const { sendEmailOTP } = require('../utils/emailService');
+const Device = require('../models/DeviceModel');
 const DeliveryPartner = require('../models/deliveryPartnerModel');
+
+// Services & Utils
+const sendSMSLoginOTP = require('../utils/sms/sendLoginOTP');
+const { sendEmailOTP } = require('../utils/emailService');
 
 
 // Initialize Firebase Admin if not already initialized
 if (!admin.apps.length) {
     try {
-        const serviceAccount = require('../../serviceAccountKey.json');
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount)
-        });
-        console.log('  Firebase Admin SDK initialized successfully');
+        const projectId = process.env.FIREBASE_PROJECT_ID;
+        const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+        const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+
+        if (projectId && clientEmail && privateKey) {
+            admin.initializeApp({
+                credential: admin.credential.cert({
+                    projectId,
+                    clientEmail,
+                    privateKey,
+                })
+            });
+            console.log('✅ Firebase Admin SDK initialized via Environment Variables');
+        } else {
+            const serviceAccountPath = path.join(__dirname, '../../serviceAccountKey.json');
+            if (fs.existsSync(serviceAccountPath)) {
+                const serviceAccount = require(serviceAccountPath);
+                admin.initializeApp({
+                    credential: admin.credential.cert(serviceAccount)
+                });
+                console.log('✅ Firebase Admin SDK initialized via serviceAccountKey.json');
+            } else {
+                console.warn('⚠️ Firebase Admin SDK: No credentials found (.env or JSON)');
+            }
+        }
     } catch (error) {
         console.error('❌ Error initializing Firebase Admin:', error);
     }
@@ -60,6 +85,21 @@ const generateOTP = () => {
     return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
+const buildOtpSuccessPayload = (message, smsResult) => {
+    const payload = {
+        success: true,
+        message,
+        expiresIn: 600
+    };
+
+    if (process.env.NODE_ENV !== 'production' && smsResult?.devMode && smsResult?.otp) {
+        payload.devMode = true;
+        payload.devOtp = smsResult.otp;
+    }
+
+    return payload;
+};
+
 // ==================== HELPER: Check User in Both Systems ====================
 const checkEmailUser = async (email) => {
     const formattedEmail = email.toLowerCase().trim();
@@ -85,8 +125,13 @@ const checkEmailUser = async (email) => {
     };
 };
 
+const normalizePhone = (phone) => {
+    if (!phone) return "";
+    return String(phone).replace(/\D/g, "").slice(-10);
+};
+
 const checkPhoneUser = async (phone) => {
-    const formattedPhone = String(phone).replace(/\D/g, "").slice(-10);
+    const formattedPhone = normalizePhone(phone);
     const phoneWithCode = `+91${formattedPhone}`;
     
     const dbUser = await User.findOne({ phone: phoneWithCode });
@@ -336,6 +381,7 @@ const completeEmailRegistration = async (req, res) => {
         return res.json({
             success: true,
             message: 'Registration successful',
+            token,
             data: {
                 id: user._id,
                 username: user.username,
@@ -419,6 +465,7 @@ const completeBusinessRegistration = async (req, res) => {
         return res.json({
             success: true,
             message: 'Registration successful',
+            token,
             data: {
                 id: user._id,
                 username: user.username,
@@ -445,9 +492,9 @@ const sendOTP = async (req, res) => {
             return res.status(400).json({ success: false, message: "Phone required" });
         }
 
-        const formattedPhone = String(phone).replace(/\D/g, "");
+        const formattedPhone = normalizePhone(phone);
         if (formattedPhone.length !== 10) {
-            return res.status(400).json({ success: false, message: "Invalid phone" });
+            return res.status(400).json({ success: false, message: "Invalid phone number. Must be 10 digits." });
         }
 
         const { dbUser, firebaseUser, existsInBoth, existsOnlyInDB, existsOnlyInFirebase } = await checkPhoneUser(formattedPhone);
@@ -480,7 +527,7 @@ const sendOTP = async (req, res) => {
 
         console.log("[sendOTP] Generated OTP:", otp);
 
-        const smsResult = await sendLoginOTP(formattedPhone, otp);
+        const smsResult = await sendSMSLoginOTP(formattedPhone, otp);
 
         if (!(smsResult?.ok === true || smsResult?.success === true || smsResult?.return === true)) {
             console.error("[sendOTP] SMS failed");
@@ -491,11 +538,7 @@ const sendOTP = async (req, res) => {
             });
         }
 
-        return res.json({
-            success: true,
-            message: "OTP sent successfully",
-            expiresIn: 600
-        });
+        return res.json(buildOtpSuccessPayload("OTP sent successfully", smsResult));
 
     } catch (err) {
         console.error("[sendOTP] ERROR:", err);
@@ -512,7 +555,7 @@ const verifyOTPOnly = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Phone and OTP are required' });
         }
 
-        const formattedPhone = String(phone).replace(/\D/g, "");
+        const formattedPhone = normalizePhone(phone);
         const storedData = otpStore.get(formattedPhone);
 
         if (!storedData) {
@@ -561,7 +604,7 @@ const completePhoneRegistration = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Phone and username are required' });
         }
 
-        const formattedPhone = String(phone).replace(/\D/g, "");
+        const formattedPhone = normalizePhone(phone);
         const phoneWithCode = `+91${formattedPhone}`;
 
         const verifiedData = verifiedContacts.get(formattedPhone);
@@ -630,6 +673,7 @@ const completePhoneRegistration = async (req, res) => {
         return res.json({
             success: true,
             message: 'Registration successful',
+            token,
             data: {
                 id: user._id,
                 username: user.username,
@@ -649,29 +693,34 @@ const completePhoneRegistration = async (req, res) => {
 // ==================== GOOGLE AUTH ====================
 const googleAuth = async (req, res) => {
     try {
-        const { email, name, firebaseUid } = req.body;
+        const { idToken, name: providedName } = req.body;
+        console.log('🔥 Google Auth Request with Token');
 
-        if (!email || !firebaseUid) {
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Email and Firebase UID are required' 
-            });
+        if (!idToken) {
+            return res.status(400).json({ success: false, message: 'idToken is required' });
         }
 
+        // 1. Verify the ID Token with Firebase Admin
+        let decodedToken;
         try {
-            await admin.auth().getUser(firebaseUid);
-        } catch (firebaseError) {
-            console.error('[googleAuth] Firebase verification error:', firebaseError);
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Invalid Firebase user' 
-            });
+            decodedToken = await admin.auth().verifyIdToken(idToken);
+        } catch (error) {
+            console.error('❌ Token verification failed:', error.message);
+            return res.status(401).json({ success: false, message: 'Invalid Google Token' });
+        }
+
+        const email = decodedToken.email;
+        const firebaseUid = decodedToken.uid;
+        const name = providedName || decodedToken.name || `User_${Date.now()}`;
+
+        if (!email) {
+            return res.status(400).json({ success: false, message: 'Email not found in Google Token' });
         }
 
         const formattedEmail = email.toLowerCase().trim();
 
+        // 2. Find or create user in your MongoDB
         let user = await User.findOne({ $or: [{ email: formattedEmail }, { firebaseUid }] });
-
         const isNewUser = !user;
 
         if (user) {
@@ -932,22 +981,39 @@ const phoneDirectLogin = async (req, res) => {
             });
         }
 
-        // Update firebaseUid if missing
-        if (!dbUser.firebaseUid && firebaseUser) {
-            dbUser.firebaseUid = firebaseUser.uid;
-            await dbUser.save();
+        // SECURITY: Verify deviceToken for direct login
+        const deviceToken = req.cookies.deviceToken;
+        if (!deviceToken) {
+            return res.status(401).json({ 
+                success: false, 
+                message: 'Device not recognized. Please sign in with OTP first.' 
+            });
+        }
+
+        try {
+            const decoded = jwt.verify(deviceToken, process.env.JWT_SECRET);
+            if (decoded.phone !== formattedPhone && String(decoded.userId) !== String(dbUser._id)) {
+                return res.status(401).json({ success: false, message: 'Device token mismatch' });
+            }
+
+            const device = await Device.findOne({ deviceToken, userId: dbUser._id, isTrusted: true });
+            if (!device) {
+                return res.status(401).json({ success: false, message: 'Device not trusted' });
+            }
+        } catch (err) {
+            return res.status(401).json({ success: false, message: 'Invalid device session' });
         }
 
         const token = generateToken(dbUser);
         setTokenCookie(res, token);
 
-        console.log('  [phoneDirectLogin] Login successful:', dbUser._id);
+        console.log('  [phoneDirectLogin] Trusted device login successful:', dbUser._id);
 
         return res.json({
             success: true,
             message: 'Login successful',
             token,
-            data: {
+            user: {
                 id: dbUser._id,
                 username: dbUser.username,
                 email: dbUser.email,
@@ -1174,6 +1240,258 @@ const uploadImage = async (req, res) => {
     }
 };
 
+// ==================== SEND LOGIN OTP (Phone) ====================
+const sendLoginOTP = async (req, res) => {
+    try {
+        const { phone } = req.body;
+
+        if (!phone) {
+            return res.status(400).json({ success: false, message: "Phone number is required" });
+        }
+
+        const formattedPhone = normalizePhone(phone);
+
+        // 1. Check if user exists
+        const { dbUser, existsInBoth } = await checkPhoneUser(formattedPhone);
+
+        if (!existsInBoth) {
+            return res.status(404).json({
+                success: false,
+                message: "Phone number not registered. Please sign up first."
+            });
+        }
+
+        // 1.5 Check for Trusted Device
+        const deviceToken = req.cookies.deviceToken;
+        if (deviceToken) {
+            try {
+                const decoded = jwt.verify(deviceToken, process.env.JWT_SECRET);
+                // Ensure token belongs to this phone/user
+                if (decoded.phone === formattedPhone || String(decoded.userId) === String(dbUser._id)) {
+                    const device = await Device.findOne({ deviceToken, userId: dbUser._id, isTrusted: true });
+                    if (device) {
+                        console.log(`[sendLoginOTP] Trusted device skip for ${formattedPhone}`);
+
+                        // Authorize immediate skip in otpStore
+                        otpStore.set(formattedPhone, {
+                            otp: 'SKIPPED',
+                            expiresAt: Date.now() + 5 * 60 * 1000, // Valid for 5 mins
+                            attempts: 0,
+                            type: 'login'
+                        });
+
+                        return res.json({
+                            success: true,
+                            canSkipOTP: true,
+                            message: "Trusted device detected"
+                        });
+                    }
+                }
+            } catch (err) {
+                console.log("[sendLoginOTP] Device token invalid/expired");
+                // Continue to standard OTP flow
+            }
+        }
+
+        // 2. Generate and store OTP
+        const otp = generateOTP();
+        otpStore.set(formattedPhone, {
+            otp,
+            expiresAt: Date.now() + 10 * 60 * 1000,
+            attempts: 0,
+            type: 'login'
+        });
+
+        console.log(`[sendLoginOTP] OTP for ${formattedPhone}: ${otp}`);
+
+        // 3. Send SMS
+        const smsResult = await sendSMSLoginOTP(formattedPhone, otp);
+
+        if (!(smsResult?.ok === true || smsResult?.success === true || smsResult?.return === true)) {
+            otpStore.delete(formattedPhone);
+            return res.status(500).json({ success: false, message: "Failed to send OTP SMS" });
+        }
+
+        return res.json(buildOtpSuccessPayload("Login OTP sent successfully", smsResult));
+
+    } catch (error) {
+        console.error('[sendLoginOTP] Error:', error);
+        return res.status(500).json({ success: false, message: "Server error" });
+    }
+};
+
+// ==================== VERIFY LOGIN OTP ====================
+const verifyLoginOTP = async (req, res) => {
+    try {
+        const { phone, otp, rememberDevice, deviceName } = req.body;
+
+        if (!phone || !otp) {
+            return res.status(400).json({ success: false, message: "Phone and OTP are required" });
+        }
+
+        const formattedPhone = normalizePhone(phone);
+        console.log(`[verifyLoginOTP] Verifying for ${formattedPhone}. Current store keys:`, Array.from(otpStore.keys()));
+        
+        const storedData = otpStore.get(formattedPhone);
+        console.log(`[verifyLoginOTP] Stored data for ${formattedPhone}:`, storedData);
+
+        if (!storedData || storedData.type !== 'login') {
+            return res.status(400).json({ success: false, message: "OTP expired or not found" });
+        }
+
+        if (Date.now() > storedData.expiresAt) {
+            otpStore.delete(formattedPhone);
+            return res.status(400).json({ success: false, message: "OTP expired" });
+        }
+
+        if (storedData.otp !== otp) {
+            // Allow SKIPPED if stored in otpStore
+            if (storedData.otp === 'SKIPPED' && otp === 'SKIPPED') {
+                console.log(`[verifyLoginOTP] Authorized skip for ${formattedPhone}`);
+            } else {
+                storedData.attempts += 1;
+                if (storedData.attempts >= 3) otpStore.delete(formattedPhone);
+                return res.status(400).json({ success: false, message: "Invalid OTP" });
+            }
+        }
+
+        // OTP Valid - Proceed to login logic
+        // (Deletion moved to end of function to avoid race conditions)
+
+        const { dbUser } = await checkPhoneUser(formattedPhone);
+        if (!dbUser) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+
+        // Handle "Remember Me" (Trusted Device)
+        if (rememberDevice) {
+            const deviceToken = jwt.sign({ userId: dbUser._id, phone: formattedPhone }, process.env.JWT_SECRET, { expiresIn: '365d' });
+
+            await Device.findOneAndUpdate(
+                { userId: dbUser._id, userAgent: req.headers['user-agent'] },
+                {
+                    deviceToken,
+                    deviceName: deviceName || 'Generic Device',
+                    ipAddress: req.ip,
+                    lastLogin: new Date()
+                },
+                { upsert: true }
+            );
+
+            res.cookie('deviceToken', deviceToken, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+                maxAge: 365 * 24 * 60 * 60 * 1000
+            });
+        }
+
+        const token = generateToken(dbUser);
+        setTokenCookie(res, token);
+        
+        // Final Clean up
+        otpStore.delete(formattedPhone);
+
+        console.log(`[verifyLoginOTP] ✅ Login successful for ${formattedPhone}. Returning token.`);
+        return res.json({
+            success: true,
+            message: "Login successful",
+            token,
+            user: {
+                id: dbUser._id,
+                username: dbUser.username,
+                email: dbUser.email,
+                phone: dbUser.phone,
+                role: dbUser.role
+            }
+        });
+
+    } catch (error) {
+        console.error('[verifyLoginOTP] Error:', error);
+        return res.status(500).json({ success: false, message: "Server error" });
+    }
+};
+
+// ==================== LOGOUT ALL DEVICES ====================
+const logoutAllDevices = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        // Delete all trusted devices
+        await Device.deleteMany({ userId });
+
+        // Clear cookies
+        res.clearCookie('token');
+        res.clearCookie('deviceToken');
+
+        return res.json({ success: true, message: "Logged out from all devices successfully" });
+    } catch (error) {
+        console.error('[logoutAllDevices] Error:', error);
+        return res.status(500).json({ success: false, message: "Server error" });
+    }
+};
+
+// ==================== LINK PHONE TO PROFILE ====================
+const linkVerifiedPhoneToProfile = async (req, res) => {
+    try {
+        const { phone } = req.body;
+        if (!phone) {
+            return res.status(400).json({ success: false, message: 'Phone number is required' });
+        }
+
+        const formattedPhone = normalizePhone(phone);
+        const phoneWithCode = `+91${formattedPhone}`;
+
+        // Verify that this phone was recently verified via OTP
+        const verifiedData = verifiedContacts.get(formattedPhone);
+        if (!verifiedData || !verifiedData.verified || verifiedData.type !== 'phone') {
+            return res.status(400).json({ success: false, message: 'Phone number not verified. Please verify OTP first.' });
+        }
+
+        if (Date.now() > verifiedData.expiresAt) {
+            verifiedContacts.delete(formattedPhone);
+            return res.status(400).json({ success: false, message: 'Verification expired. Please verify OTP again.' });
+        }
+
+        // Check if phone is already linked to another account
+        const existingUser = await User.findOne({ phone: phoneWithCode });
+        if (existingUser && String(existingUser._id) !== String(req.user.id)) {
+            return res.status(409).json({ success: false, message: 'Phone number already linked to another account' });
+        }
+
+        // Update user
+        const user = await User.findById(req.user.id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+
+        user.phone = phoneWithCode;
+        user.isPhoneVerified = true;
+        await user.save();
+
+        // Cleanup
+        verifiedContacts.delete(formattedPhone);
+
+        console.log(`✅ Phone ${phoneWithCode} linked to user ${user._id}`);
+
+        return res.json({
+            success: true,
+            message: 'Phone number linked to profile successfully',
+            user: {
+                id: user._id,
+                username: user.username,
+                email: user.email,
+                phone: user.phone,
+                isPhoneVerified: user.isPhoneVerified
+            }
+        });
+
+    } catch (error) {
+        console.error('[linkVerifiedPhoneToProfile] Error:', error);
+        return res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
 const logout = (req, res) => {
     res.clearCookie('token');
     res.json({ message: 'Logged out successfully' });
@@ -1201,6 +1519,7 @@ module.exports = {
     sendOTP,
     verifyOTPOnly,
     completePhoneRegistration,
+    linkVerifiedPhoneToProfile,
     sendEmailOTPHandler,
     verifyEmailOTPOnly,
     completeEmailRegistration,
@@ -1214,5 +1533,8 @@ module.exports = {
     updateProfile,
     uploadImage,
     logout,
-    transferToken
+    transferToken,
+    sendLoginOTP,
+    verifyLoginOTP,
+    logoutAllDevices
 };

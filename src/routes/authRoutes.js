@@ -23,7 +23,10 @@ const {
     updateProfile,
     uploadImage,
     logout,
-    transferToken
+    transferToken,
+    sendLoginOTP,
+    verifyLoginOTP,
+    logoutAllDevices
 } = require("../controllers/authController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -63,6 +66,9 @@ router.post("/register", completeBusinessRegistration);
 router.post("/google-auth", googleAuth);
 router.post("/email-direct-login", emailDirectLogin);
 router.post("/phone-direct-login", phoneDirectLogin);
+router.post("/send-login-otp", sendLoginOTP);
+router.post("/verify-login-otp", verifyLoginOTP);
+router.post("/logout-all", authMiddleware, logoutAllDevices);
 router.post("/check-email", checkEmail);
 
 

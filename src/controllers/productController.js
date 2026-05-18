@@ -12,14 +12,32 @@ const formatProductPhotos = (data) => {
   if (Array.isArray(data)) {
     return data.map(item => formatProductPhotos(item));
   }
+  
+  // Ensure photos is an array
   if (data.photos) {
     if (Array.isArray(data.photos)) {
-      data.photos = data.photos.map(p => ensureFullUrl(p));
+      data.photos = data.photos.map(p => typeof p === 'string' ? ensureFullUrl(p) : p).filter(p => typeof p === 'string');
     } else if (typeof data.photos === 'string') {
       data.photos = [ensureFullUrl(data.photos)];
+    } else {
+      data.photos = [];
+    }
+  } else {
+    data.photos = [];
+  }
+
+  // Fallback image to first photo if missing or invalid
+  if (typeof data.image !== 'string' || !data.image) {
+    if (data.photos && data.photos.length > 0) {
+      data.image = data.photos[0];
+    } else {
+      data.image = null;
     }
   }
-  if (data.image) data.image = ensureFullUrl(data.image);
+
+  if (data.image && typeof data.image === 'string') {
+    data.image = ensureFullUrl(data.image);
+  }
   
   if (data.product) {
     data.product = formatProductPhotos(data.product);
@@ -51,11 +69,9 @@ const BUSINESS_COUNTRY_EXPR = {
 
 const BUSINESS_COUNTRY_LOWER_EXPR = { $toLower: BUSINESS_COUNTRY_EXPR };
 
-/* ===========================
-   SIMPLE IN-MEMORY CACHE
-   =========================== */
 const cache = {
   data: new Map(),
+  inflight: new Map(), // stampede protection — stores in-flight Promises
 
   get(key) {
     const item = this.data.get(key);
@@ -67,17 +83,38 @@ const cache = {
     return item.value;
   },
 
+  // Returns data even if TTL has expired — used for stale-while-revalidate
+  getStale(key) {
+    const item = this.data.get(key);
+    if (!item) return undefined;
+    return item.value;
+  },
+
+  // Check if a key's TTL has passed (without deleting it)
+  isExpired(key) {
+    const item = this.data.get(key);
+    if (!item) return true;
+    return Date.now() > item.expiry;
+  },
+
   set(key, value, ttlMs = 300000) {
     this.data.set(key, {
       value,
       expiry: Date.now() + ttlMs,
+      setAt: Date.now(),
     });
   },
 
   clear() {
     this.data.clear();
-  }
+  },
 };
+
+const FIVE_MINUTES_MS = 300000;
+
+function applyPublicCacheHeaders(res, ttlSeconds = 300) {
+  res.set("Cache-Control", `public, max-age=${ttlSeconds}, stale-while-revalidate=60`);
+}
 
 /* ===========================
    MASTER BUSINESS CACHE
@@ -110,7 +147,9 @@ async function getPublishedBusinessIds(type = null) {
 
   try {
     const query = { status: "published", showToCustomers: { $ne: false } };
-    if (type) query.type = type;
+    if (type && type !== "all") {
+      query.type = { $regex: new RegExp(`^${type}$`, "i") };
+    }
 
     const businesses = await Business.find(query).select("_id").lean();
     const ids = businesses.map(b => b._id);
@@ -369,7 +408,7 @@ const getProducts = async (req, res) => {
         $match: {
           "business.status": "published",
           "business.showToCustomers": { $ne: false },
-          ...(type ? { "business.type": type } : {}),
+          ...(type && type !== "all" ? { "business.type": type } : {}),
         },
       },
       {
@@ -595,7 +634,9 @@ const getHotSellingItems = async (req, res) => {
         status: "published",
         showToCustomers: { $ne: false },
       };
-      if (type) businessQuery.type = type;
+      if (type && type !== "all") {
+        businessQuery.type = { $regex: new RegExp(`^${type}$`, "i") };
+      }
 
       const manualBusinesses = await Business.find(businessQuery)
         .select("name type online operatingHours status country address")
@@ -648,7 +689,9 @@ const getHotSellingItems = async (req, res) => {
         "business.status": "published",
         "business.showToCustomers": { $ne: false },
       };
-      if (type) businessMatch["business.type"] = type;
+      if (type && type !== "all") {
+        businessMatch["business.type"] = { $regex: new RegExp(`^${type}$`, "i") };
+      }
 
       const orderMatch = {
         status: { $in: ["ORDER_DELIVERED", "ORDER_PICKED_UP"] },
@@ -727,8 +770,8 @@ const getHotSellingItems = async (req, res) => {
             description: "$product.description",
             category: "$product.category",
             subcategory: "$product.subcategory",
-            photos: "$product.photos",
-            image: "$product.image",
+            photos: { $ifNull: ["$product.photos", []] },
+            image: { $ifNull: ["$product.image", { $ifNull: ["$product.photos", []] }] },
             mrp: "$product.mrp",
             inStock: "$product.inStock",
             unit: "$product.unit",
@@ -834,12 +877,7 @@ const getHotSellingItems = async (req, res) => {
           },
         },
         { $unwind: { path: "$business", preserveNullAndEmptyArrays: true } },
-        {
-          $match: {
-            "business.status": "published",
-            "business.showToCustomers": { $ne: false },
-          },
-        },
+        { $match: { "business.status": "published", "business.showToCustomers": { $ne: false } } },
         {
           $addFields: {
             businessName: "$business.name",
@@ -863,13 +901,10 @@ const getHotSellingItems = async (req, res) => {
         { $project: { business: 0 } },
       ]).allowDiskUse(true);
 
-      return res.json({ success: true, data: globalFallback });
+      return res.json({ success: true, data: formatProductPhotos(globalFallback) });
     }
 
-    // ✅ Cache disabled for debugging - enable later
-    // cache.set(cacheKey, finalResults, 300000);
-
-    return res.json(formatProductPhotos(finalResults));
+    return res.json({ success: true, data: formatProductPhotos(finalResults) });
 
   } catch (error) {
     console.error("❌ Hot selling error:", error);
@@ -881,10 +916,6 @@ const getHotSellingItems = async (req, res) => {
   }
 };
 
-
-/* ===========================
-   HIGH DISCOUNT PRODUCTS
-   =========================== */
 const getHighDiscountProducts = async (req, res) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 4, 50);
@@ -913,7 +944,9 @@ const getHighDiscountProducts = async (req, res) => {
     }
 
     const businessMatch = { "business.status": "published" };
-    if (type) businessMatch["business.type"] = type;
+    if (type && type !== "all") {
+      businessMatch["business.type"] = { $regex: new RegExp(`^${type}$`, "i") };
+    }
 
     const pipeline = [
       { $match: initialMatch },
@@ -1010,7 +1043,7 @@ const getStoreDeals = async (req, res) => {
       businessName: d.business.name,
       type: d.business.type,
 
-      imageUrl: d.business.images?.profile || d.business.images?.logo || null,
+      imageUrl: ensureFullUrl(d.business.images?.profile || d.business.images?.logo || null),
 
       maxDiscount: d.maxDiscount,
       product: d.product,
@@ -1029,170 +1062,167 @@ const getStoreDeals = async (req, res) => {
 };
 
 /* ===========================
-   NEW ARRIVALS
+   NEW ARRIVALS — CORE FETCH LOGIC
    =========================== */
+async function fetchAndCacheNewArrivals(cacheKey, limit, skip, type, businessId) {
+  const masterBusinessId = await getMasterBusinessId().catch(() => null);
+
+  const bizQuery = {
+    status: "published",
+    showToCustomers: { $ne: false },
+  };
+  if (type && type !== "all") {
+    bizQuery.type = { $regex: new RegExp(`^${type}$`, "i") };
+  }
+  if (businessId && mongoose.Types.ObjectId.isValid(businessId)) {
+    bizQuery._id = new mongoose.Types.ObjectId(businessId);
+  } else if (masterBusinessId) {
+    bizQuery._id = { $ne: masterBusinessId };
+  }
+
+  const businesses = await Business.find(bizQuery)
+    .select("name type online operatingHours country address status")
+    .lean();
+
+  if (businesses.length === 0) {
+    cache.set(cacheKey, [], 300000);
+    return [];
+  }
+
+  const businessIds = businesses.map((b) => b._id);
+  const businessMap = new Map(businesses.map((b) => [b._id.toString(), b]));
+
+  const query = {
+    productStatus: "published",
+    inStock: true,
+    status: { $ne: "deleted" },
+    businessId: { $in: businessIds },
+  };
+
+  const products = await Menu.find(query)
+    .sort({ _id: -1 })
+    .limit(limit * 2) 
+    .lean();
+
+  const twoMonthsAgo = new Date();
+  twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
+
+  const formatted = products.map((p) => {
+    const b = businessMap.get(p.businessId?.toString());
+    if (!b) return null;
+
+    const country = b.address?.country || b.country || "india";
+    const countryLower = String(country).trim().toLowerCase();
+    const currency = (countryLower === "usa" || countryLower === "us") ? "USD" : "INR";
+
+    const isNew = 
+        (p.createdAt && new Date(p.createdAt) >= twoMonthsAgo) ||
+        (Array.isArray(p.productTags) && p.productTags.includes("new_arrival"));
+
+    let finalImage = p.image;
+    let finalPhotos = p.photos || [];
+    if (!finalImage && finalPhotos.length > 0) finalImage = finalPhotos[0];
+
+    if (!finalImage) {
+      const bType = (b.type || "").toLowerCase();
+      if (bType.includes("restaurant")) finalImage = "uploads/category-restaurant.jpeg";
+      else if (bType.includes("grocery")) finalImage = "uploads/category-grocery.jpeg";
+      else if (bType.includes("pharmacy")) finalImage = "uploads/category-pharmacy.jpg";
+      else if (bType.includes("cloth")) finalImage = "uploads/category-clothing.jpeg";
+      else finalImage = "uploads/generic_image.jpeg";
+    }
+
+    return {
+      _id: p._id,
+      name: p.name,
+      photos: finalPhotos.slice(0, 1),
+      image: finalImage,
+      totalPrice: p.totalPrice ?? p.price ?? p.mrp ?? 0,
+      salePrice: p.salePrice ?? 0,
+      unit: p.unit,
+      unitValue: p.unitValue,
+      inStock: p.inStock,
+      loose: p.loose,
+      businessId: p.businessId,
+      businessName: b.name,
+      businessType: b.type,
+      type: b.type,
+      online: b.online !== false,
+      operatingHours: b.operatingHours || null,
+      country,
+      currency,
+      isNew,
+      createdAt: p.createdAt,
+    };
+  }).filter(Boolean);
+
+  const finalResults = formatted.slice(skip, skip + limit);
+  cache.set(cacheKey, finalResults, 300000);
+  return finalResults;
+}
+
 /* ===========================
-   NEW ARRIVALS
-   Priority: 1. Manual new arrivals (productTags includes "new_arrival")
-             2. Products sorted by createdAt (newest first)
-   Always filters: inStock: true (published only)
+   NEW ARRIVALS — ROUTE HANDLER
    =========================== */
 const getNewArrivals = async (req, res) => {
   try {
-    const limit = Math.min(Number(req.query.limit) || 50, 100);
-    const type = req.query.category; // business type (restaurant, grocery, pharmacy)
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Number(req.query.limit) || 30, 200);
+    const skip = (page - 1) * limit;
+    const type = req.query.category; 
+    const businessId = req.query.businessId;
+    const refresh = req.query.refresh === "true";
 
-    // Get master business ID to exclude
-    let masterBusinessId = null;
-    try {
-      masterBusinessId = await getMasterBusinessId();
-    } catch (e) {
-      // Silent error
+    const cacheKey = `new_arrivals_v11_${limit}_${page}_${type || "all"}_${businessId || "global"}`;
+
+    if (!refresh) {
+      const freshData = cache.get(cacheKey);
+      if (freshData !== undefined) {
+        applyPublicCacheHeaders(res);
+        return res.json({ success: true, data: formatProductPhotos(freshData) });
+      }
     }
 
-    // Step 1: Get published businesses (optionally filtered by type)
-    const businessQuery = { status: "published", showToCustomers: { $ne: false } };
-    if (type) {
-      businessQuery.type = type;
-    }
-    
-    const publishedBusinesses = await Business.find(businessQuery)
-      .select("_id name type online operatingHours status country address")
-      .lean();
-    
-    if (publishedBusinesses.length === 0) {
-      return res.json({ success: true, data: [] });
-    }
+    if (!refresh) {
+      const staleData = cache.getStale(cacheKey);
+      if (staleData !== undefined) {
+        applyPublicCacheHeaders(res);
+        res.json({ success: true, data: formatProductPhotos(staleData) });
 
-    // Create a map for quick lookup
-    const businessMap = {};
-    const businessIds = [];
-    publishedBusinesses.forEach(b => {
-      const id = b._id.toString();
-      // Exclude master business
-      if (masterBusinessId && id === masterBusinessId.toString()) {
+        if (!cache.inflight.has(cacheKey)) {
+          const bgPromise = fetchAndCacheNewArrivals(cacheKey, limit, skip, type, businessId)
+            .catch((err) => console.error("Background revalidate error:", err))
+            .finally(() => cache.inflight.delete(cacheKey));
+          cache.inflight.set(cacheKey, bgPromise);
+        }
         return;
       }
-      businessMap[id] = b;
-      businessIds.push(b._id);
-    });
-
-    if (businessIds.length === 0) {
-      return res.json({ success: true, data: [] });
     }
 
-    // Step 2: Get recent products from these businesses
-    const productQuery = {
-      businessId: { $in: businessIds },
-      inStock: true,
-    };
-
-    // Fetch more products to ensure we have enough after deduplication and prioritizing those with images
-    const products = await Menu.find(productQuery)
-      .sort({ createdAt: -1 })
-      .limit(limit * 3) 
-      .lean();
-
-    if (products.length === 0) {
-      return res.json({ success: true, data: [] });
+    if (cache.inflight.has(cacheKey)) {
+      try {
+        const result = await cache.inflight.get(cacheKey);
+        applyPublicCacheHeaders(res);
+        return res.json({ success: true, data: formatProductPhotos(result || []) });
+      } catch { }
     }
 
-    // Step 3: Deduplicate and enrich
-    const seen = new Set();
-    const results = [];
-    const twoMonthsAgo = new Date();
-    twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
+    const fetchPromise = fetchAndCacheNewArrivals(cacheKey, limit, skip, type, businessId);
+    cache.inflight.set(cacheKey, fetchPromise);
 
-    // Sort: items with images first, then by date
-    const sortedProducts = [...products].sort((a, b) => {
-      const aHasImg = a.image || (a.photos && a.photos.length > 0);
-      const bHasImg = b.image || (b.photos && b.photos.length > 0);
-      if (aHasImg && !bHasImg) return -1;
-      if (!aHasImg && bHasImg) return 1;
-      return 0; // maintain createdAt sort from DB
-    });
-
-    for (const product of sortedProducts) {
-      if (results.length >= limit) break;
-
-      const businessId = product.businessId?.toString();
-      const business = businessMap[businessId];
-      if (!business) continue;
-
-      const dedupeKey = `${businessId}_${(product.name || "").toLowerCase().trim()}`;
-      if (seen.has(dedupeKey)) continue;
-      seen.add(dedupeKey);
-
-      const country = business.address?.country || business.country || "india";
-      const countryLower = String(country).toLowerCase().trim();
-      const currency = ["usa", "us", "united states"].includes(countryLower) ? "USD" : "INR";
-
-      const isNew = 
-        (product.createdAt && new Date(product.createdAt) >= twoMonthsAgo) ||
-        (Array.isArray(product.productTags) && product.productTags.includes("new_arrival"));
-
-      // ── Fallback Image Logic ──
-      let finalImage = product.image;
-      let finalPhotos = product.photos || [];
-      
-      if (!finalImage && (!finalPhotos || finalPhotos.length === 0)) {
-        const bType = (business.type || "").toLowerCase();
-        if (bType.includes("restaurant") || bType.includes("food")) {
-          finalImage = "uploads/category-restaurant.jpeg";
-        } else if (bType.includes("grocery")) {
-          finalImage = "uploads/category-grocery.jpeg";
-        } else if (bType.includes("pharmacy") || bType.includes("medicine")) {
-          finalImage = "uploads/category-pharmacy.jpg";
-        } else if (bType.includes("cloth") || bType.includes("textile")) {
-          finalImage = "uploads/category-clothing.jpeg";
-        } else {
-          finalImage = "uploads/generic_image.jpeg";
-        }
-      }
-
-      const resultProduct = {
-        ...product,
-        image: finalImage,
-        photos: finalPhotos,
-        businessName: business.name || "",
-        businessType: business.type || "",
-        type: business.type || "",
-        online: business.online !== false,
-        operatingHours: business.operatingHours || null,
-        businessStatus: business.status || "published",
-        businessCountry: country,
-        country: country,
-        currency: currency,
-        isNew: isNew,
-        isManualNewArrival: Array.isArray(product.productTags) && product.productTags.includes("new_arrival"),
-      };
-      
-      results.push(resultProduct);
+    try {
+      const result = await fetchPromise;
+      applyPublicCacheHeaders(res);
+      return res.json({ success: true, data: formatProductPhotos(result) });
+    } finally {
+      cache.inflight.delete(cacheKey);
     }
-
-    console.log(`✅ Returning ${results.length} new arrivals`);
-    
-    if (results.length > 0) {
-      console.log("📊 First 3 products:", results.slice(0, 3).map(p => ({
-        name: p.name,
-        image: p.image,
-        businessName: p.businessName,
-        createdAt: p.createdAt,
-        isNew: p.isNew
-      })));
-    }
-
-    res.json(formatProductPhotos(results));
-
   } catch (error) {
-    console.error("❌ New arrivals error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch new arrivals",
-      error: error.message,
-    });
+    console.error("❌ Fast New Arrivals Error:", error);
+    return res.status(500).json({ success: false, message: "Error fetching data" });
   }
 };
+
 /* ===========================
    RELATED PRODUCTS
    =========================== */
@@ -1348,7 +1378,9 @@ const getPopularSubcategoriesByBusiness = async (req, res) => {
       "business._id": new mongoose.Types.ObjectId(businessId),
       "business.status": "published",
     };
-    if (type) businessMatch["business.type"] = type;
+    if (type && type !== "all") {
+      businessMatch["business.type"] = { $regex: new RegExp(`^${type}$`, "i") };
+    }
 
     const pipeline = [
       { $match: orderMatch },
@@ -1433,6 +1465,31 @@ const clearCache = (req, res) => {
   MASTER_BUSINESS_ID = null;
   res.json({ success: true, message: "Cache cleared" });
 };
+
+/* ===========================
+   SERVER WARM-UP
+   =========================== */
+async function warmUpCache() {
+  console.log("🔥 Warming up new arrivals cache...");
+
+  const tasks = [
+    fetchAndCacheNewArrivals("new_arrivals_v11_30_1_all", 30, 0, null, null),
+    fetchAndCacheNewArrivals("new_arrivals_v11_30_1_restaurant", 30, 0, "restaurant", null),
+    fetchAndCacheNewArrivals("new_arrivals_v11_30_1_grocery", 30, 0, "grocery", null),
+    fetchAndCacheNewArrivals("new_arrivals_v11_30_1_pharmacy", 30, 0, "pharmacy", null),
+  ];
+
+  const results = await Promise.allSettled(tasks);
+  const succeeded = results.filter((r) => r.status === "fulfilled").length;
+  const failed = results.filter((r) => r.status === "rejected").length;
+  console.log(`✅ Cache warm-up done — ${succeeded} succeeded, ${failed} failed`);
+}
+
+// Delay first warm-up by 3 s to let Mongoose finish connecting
+setTimeout(warmUpCache, 3000);
+
+// Re-warm every 4 min (TTL is 5 min) — cache never goes cold
+setInterval(warmUpCache, 4 * 60 * 1000);
 
 /* ===========================
    EXPORTS

@@ -1,5 +1,6 @@
 // controllers/supplierController.js
 const Business = require("../models/businessModel");
+const { ensureFullUrl } = require("../utils/awsS3");
 
 // Cache settings
 const supplierCache = new Map();
@@ -223,8 +224,12 @@ const processSuppliers = (suppliers) => {
       contact: plainSupplier.contact || {},
       
       // Images
-      images: plainSupplier.images || {},
-      imageUrl: plainSupplier.imageUrl || plainSupplier.images?.profile || null,
+      images: {
+        ...plainSupplier.images,
+        profile: ensureFullUrl(plainSupplier.images?.profile),
+        logo: ensureFullUrl(plainSupplier.images?.logo),
+      },
+      imageUrl: ensureFullUrl(plainSupplier.imageUrl || plainSupplier.images?.profile),
       
       // Status
       online: calculatedOnline,

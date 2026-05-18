@@ -8,8 +8,18 @@ const ObjectId = mongoose.Types.ObjectId;
 /* -------------------------- Helpers -------------------------- */
 const normalizeRestaurantId = (id) => {
   if (!id) return null;
-  if (typeof id === "string") return id;
-  if (id._id) return String(id._id);
+  if (typeof id === "string") {
+    if (id === "[object Object]" || id.trim() === "") return null;
+    return id;
+  }
+  if (typeof id === "object") {
+    if (id._id) return String(id._id);
+    // If it's a Mongoose ObjectId or similar
+    if (id.toString && typeof id.toString === 'function') {
+      const s = id.toString();
+      return s === "[object Object]" ? null : s;
+    }
+  }
   return String(id);
 };
 
@@ -115,13 +125,13 @@ const normalizeIncomingItem = (i) => {
 
     foodType: i.foodType,
     unit: i.unit,
-    unitValue: toNum(i.unitValue, 1),
-    loose: !!i.loose,
+    unitValue: toNum(i.unitValue || i.quantityValue || i.looseQuantity, 1),
+    loose: !!i.loose || !!i.looseQuantity || !!i.quantityValue,
 
     quantity: Math.max(1, toNum(i.quantity, 1)),
     totalPrice: toNum(i.totalPrice, 0),
 
-    quantityLabel: i.quantityLabel || "",
+    quantityLabel: i.quantityLabel || (i.loose || i.looseQuantity || i.quantityValue ? `${toNum(i.unitValue || i.quantityValue || i.looseQuantity, 1)} ${i.unit || 'g'}` : ""),
 
     pricingType: i.pricingType || "regular",
     offerId: i.offerId || undefined,
@@ -477,7 +487,7 @@ const getCartItems = async (req, res) => {
  */
 const updateCartQuantity = async (req, res) => {
   const cartItemId = req.params.cartItemId || req.params.itemId;
-  const { quantity, totalPrice } = req.body;
+  const { quantity, totalPrice, unitValue } = req.body;
 
   try {
     const userId = await getUserIdFromReq(req);
@@ -510,6 +520,7 @@ const updateCartQuantity = async (req, res) => {
     const setObj = {};
     if (quantity !== undefined) setObj["items.$.quantity"] = Number(quantity);
     if (totalPrice !== undefined) setObj["items.$.totalPrice"] = Number(totalPrice);
+    if (unitValue !== undefined) setObj["items.$.unitValue"] = Number(unitValue);
 
     const updated = await Cart.findOneAndUpdate(
       { userId, "items._id": cartItemId },

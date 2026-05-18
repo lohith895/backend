@@ -1,0 +1,61 @@
+getAllProductsPublic error: MongoServerError: Executor error during getMore :: caused by :: query plan killed :: index 'businessId_1_createdAt_-1_inStock_1' dropped
+    at Connection.sendCommand (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\cmap\connection.js:299:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Connection.command (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\cmap\connection.js:327:26)
+    at async Server.command (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\sdam\server.js:168:29)
+    at async GetMoreOperation.execute (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\operations\get_more.js:58:16)
+    at async tryOperation (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\operations\execute_operation.js:207:20)
+    at async executeOperation (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\operations\execute_operation.js:75:16)
+    at async AggregationCursor.getMore (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\cursor\abstract_cursor.js:616:16)
+    at async AggregationCursor.fetchBatch (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\cursor\abstract_cursor.js:676:30)
+    at async AggregationCursor.next (D:\my_flutter_projects\backend-app\node_modules\mongodb\lib\cursor\abstract_cursor.js:347:17) {
+  errorLabelSet: Set(0) {},
+  errorResponse: {
+    ok: 0,
+    errmsg: "Executor error during getMore :: caused by :: query plan killed :: index 'businessId_1_createdAt_-1_inStock_1' dropped",
+    code: 175,
+    codeName: 'QueryPlanKilled',
+    '$clusterTime': {
+      clusterTime: new Timestamp({ t: 1779105306, i: 2 }),
+      signature: [Object]
+    },
+    operationTime: new Timestamp({ t: 1779105306, i: 2 })
+  },
+  ok: 0,
+  code: 175,
+  codeName: 'QueryPlanKilled',
+  '$clusterTime': {
+    clusterTime: new Timestamp({ t: 1779105306, i: 2 }),
+    signature: {
+      hash: Binary.createFromBase64('/TfrBXhF+a9NTZDAOjLkYUdaIkM=', 0),
+      keyId: new Long('7581612958233395202')
+    }
+  },
+  operationTime: new Timestamp({ t: 1779105306, i: 2 })
+}
+[orderController.js][placeOrder] Error: Order validation failed: paymentMethod: `Cash on Delivery` is not a valid enum value for path `paymentMethod`.
+    at ValidationError.inspect (D:\my_flutter_projects\backend-app\node_modules\mongoose\lib\error\validation.js:52:26)
+    at formatValue (node:internal/util/inspect:897:19)
+    at inspect (node:internal/util/inspect:409:10)
+    at formatWithOptionsInternal (node:internal/util/inspect:2645:40)
+    at formatWithOptions (node:internal/util/inspect:2507:10)
+    at console.value (node:internal/console/constructor:377:14)
+    at console.error (node:internal/console/constructor:444:61)
+    at exports.placeOrder (D:\my_flutter_projects\backend-app\src\controllers\orderController.js:1189:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  errors: {
+    paymentMethod: ValidatorError: `Cash on Delivery` is not a valid enum value for path `paymentMethod`.
+        at validate (D:\my_flutter_projects\backend-app\node_modules\mongoose\lib\schemaType.js:1404:13)
+        at SchemaType.doValidate (D:\my_flutter_projects\backend-app\node_modules\mongoose\lib\schemaType.js:1388:7)
+        at D:\my_flutter_projects\backend-app\node_modules\mongoose\lib\document.js:3082:18
+        at process.processTicksAndRejections (node:internal/process/task_queues:85:11) {
+      properties: [Object],
+      kind: 'enum',
+      path: 'paymentMethod',
+      value: 'Cash on Delivery',
+      reason: undefined,
+      Symbol(mongoose#validatorError): true
+    }
+  },
+  _message: 'Order validation failed'
+}

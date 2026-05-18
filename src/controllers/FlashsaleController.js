@@ -1,11 +1,35 @@
 const FlashSale = require("../models/FlashsaleModel");
 const Menu = require("../models/menuModel");
+const { ensureFullUrl } = require("../utils/awsS3");
 
 // ─────────────────────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────────────────────
 const ok = (res, data, status = 200) => res.status(status).json({ success: true, ...data });
 const err = (res, message, status = 400) => res.status(status).json({ success: false, message });
+
+const formatFlashSaleImages = (data) => {
+  if (!data) return data;
+  if (Array.isArray(data)) return data.map(item => formatFlashSaleImages(item));
+  
+  if (data.image) data.image = ensureFullUrl(data.image);
+  
+  if (data.products && Array.isArray(data.products)) {
+    data.products = data.products.map(p => {
+      if (p.photos && Array.isArray(p.photos)) {
+        p.photos = p.photos.map(photo => ensureFullUrl(photo));
+      }
+      return p;
+    });
+  }
+
+  if (data.businessId && typeof data.businessId === 'object') {
+    if (data.businessId.imageUrl) data.businessId.imageUrl = ensureFullUrl(data.businessId.imageUrl);
+    if (data.businessId.logo) data.businessId.logo = ensureFullUrl(data.businessId.logo);
+  }
+  
+  return data;
+};
 
 // ─────────────────────────────────────────────────────────────
 // CREATE  POST /api/flash-sales
@@ -233,7 +257,7 @@ exports.getActiveSales = async (req, res) => {
     const { businessId } = req.query;
 
     const sales = await FlashSale.findActive(businessId);
-    return ok(res, { flashSales: sales });
+    return ok(res, { flashSales: formatFlashSaleImages(sales) });
   } catch (e) {
     return err(res, e.message, 500);
   }
